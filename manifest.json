@@ -1,7 +1,6 @@
 {
   "name": "Portfolio 24/7",
   "short_name": "Portfolio",
-  "start_url": "./",
   "display": "standalone",
   "background_color": "#0B0E11",
   "theme_color": "#0B0E11",
