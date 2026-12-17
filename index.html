@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Portfolio" />
   <title>Portfolio — 24/7 Live</title>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)" />
@@ -1114,10 +1115,11 @@
 
         wedges.push(`<g class="pie-slice" data-pf="${h.id}" style="transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px);opacity:${dim ? 0.34 : 1}"><path d="${d}" fill="var(${h.col})" stroke="var(--card)" stroke-width="2" stroke-linejoin="round"/></g>`);
         if (h.weight >= 4.8) {
-          const lr = h.weight >= 25 ? R * 0.54 : (h.weight >= 10 ? R * 0.64 : R * 0.72);
+          const lr = h.weight >= 25 ? R * 0.54 : (h.weight >= 10 ? R * 0.64 : R * 0.75);
           const lx = cx + lr * Math.cos(mid) + dx, ly = cy + lr * Math.sin(mid) + dy;
           const big = h.weight >= 10;
-          labels.push(`<g style="pointer-events:none;opacity:${dim ? 0.34 : 1}">${big ? `<text x="${lx.toFixed(1)}" y="${(ly - 7).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" style="text-shadow:0 1px 2px rgba(0,0,0,0.45)">${h.symbol}</text>` : ''}<text x="${lx.toFixed(1)}" y="${(big ? ly + 7 : ly).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" style="text-shadow:0 1px 2px rgba(0,0,0,0.45)">${h.weight.toFixed(1)}%</text></g>`);
+          const pctFs = h.weight < 8 ? '10.5' : '12';
+          labels.push(`<g style="pointer-events:none;opacity:${dim ? 0.34 : 1}">${big ? `<text x="${lx.toFixed(1)}" y="${(ly - 7).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" style="text-shadow:0 1px 2px rgba(0,0,0,0.45)">${h.symbol}</text>` : ''}<text x="${lx.toFixed(1)}" y="${(big ? ly + 7 : ly).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="${pctFs}" font-weight="700" style="text-shadow:0 1px 2px rgba(0,0,0,0.45)">${h.weight.toFixed(1)}%</text></g>`);
         }
         a0 = a1;
       });
