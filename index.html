@@ -32,7 +32,6 @@
       --r-md: 12px;
       --r-lg: 16px;
     }
-    /* Automatic Dark OLED on iPhone Pro Max / macOS Dark Mode */
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
         --bg: #000000;
@@ -55,7 +54,6 @@
         }
       }
     }
-    /* Explicit Dark OLED override (from header theme toggle) */
     :root[data-theme="dark"] {
       --bg: #000000;
       --card: #111317;
@@ -96,11 +94,9 @@
     .down { color: var(--down); }
     .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* Responsive Visibility Helpers */
     .desk-only { display: none; }
     .mob-only { display: block; }
 
-    /* Shell — Edge-to-edge on iPhone 18 Pro Max (440px), full-width terminal on Desktop */
     .shell {
       width: 100%; min-height: 100dvh; margin: 0 auto;
       display: flex; flex-direction: column; position: relative;
@@ -153,7 +149,7 @@
     }
     .hdr-pill-btn:hover { border-color: var(--muted); background: var(--sec); }
 
-    /* Main Container */
+    /* Main */
     main {
       flex: 1; width: 100%; max-width: 1360px; margin: 0 auto;
       padding: 16px 16px calc(98px + env(safe-area-inset-bottom));
@@ -162,14 +158,13 @@
     .tab-view { display: none; }
     .tab-view[data-active="true"] { display: flex; flex-direction: column; gap: 18px; }
 
-    /* Hero + Chart Block (borderless on iPhone, elevated card on Desktop) */
+    /* Hero + Chart */
     .hero-block { display: flex; flex-direction: column; gap: 14px; }
     .eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
     .hero-val { font-size: 38px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.06; margin-top: 2px; }
     .hero-delta { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 14px; }
     .hero-delta-num { font-weight: 600; }
 
-    /* Chart */
     .chart-wrap { position: relative; width: calc(100% + 8px); margin: 0 -4px; height: clamp(212px, 27dvh, 264px); user-select: none; -webkit-user-select: none; touch-action: none; }
     #mChart { width: 100%; height: 100%; display: block; cursor: crosshair; }
     .tf-bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 0 4px; }
@@ -191,19 +186,18 @@
     .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 11px; min-width: 0; }
     .stat-k { font-size: 11px; color: var(--muted); }
     .stat-v { font-size: 13px; font-weight: 600; margin-top: 3px; }
-    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    /* Section Header + Sort Pills */
+    /* Pills */
     .sec-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .pill-row { display: inline-flex; background: var(--sec); padding: 2px; border-radius: 8px; gap: 2px; }
     .pill {
       padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--muted);
-      transition: background 120ms ease, color 120ms ease;
+      transition: background 120ms ease, color 120ms ease; white-space: nowrap;
     }
     .pill:hover { color: var(--fg); }
     .pill[data-active="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
-    /* Holdings List / Desktop Ledger */
+    /* Holdings List / Ledger */
     .list { overflow: hidden; }
     .desk-tbl-hdr { display: none; }
     .row {
@@ -232,13 +226,12 @@
     }
     .feed-tag.live { color: var(--up); border-color: color-mix(in srgb, var(--up) 35%, var(--border)); }
 
-    /* Tick Flashes */
     @keyframes flashUp { 0% { background: color-mix(in srgb, var(--up) 22%, transparent); } 100% { background: transparent; } }
     @keyframes flashDown { 0% { background: color-mix(in srgb, var(--down) 22%, transparent); } 100% { background: transparent; } }
     .tick-up { animation: flashUp 550ms ease-out; }
     .tick-down { animation: flashDown 550ms ease-out; }
 
-    /* Pie Panel */
+    /* Pie & Look-Through Panel */
     .pie-box { padding: 18px 14px; display: flex; flex-direction: column; align-items: center; }
     .pie-slice { transition: transform 180ms cubic-bezier(.22,1,.36,1), opacity 140ms ease; will-change: transform; cursor: pointer; }
     .key-row {
@@ -257,12 +250,44 @@
     .class-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 12.5px; }
     .class-item { display: flex; justify-content: space-between; align-items: center; }
 
+    /* Look-Through Breakdown Card */
+    .lt-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .lt-headline {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .lt-row {
+      display: flex; flex-direction: column; gap: 5px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .lt-row:last-of-type { border-bottom: 0; padding-bottom: 0; }
+    .lt-bar { width: 100%; height: 7px; border-radius: 4px; background: var(--sec); overflow: hidden; display: flex; gap: 1px; }
+    .lt-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); gap: 6px; flex-wrap: wrap; }
+    .lt-details { border-top: 1px solid var(--border); padding-top: 10px; font-size: 12px; }
+    .lt-details summary { cursor: pointer; color: var(--muted); font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    .lt-details summary::-webkit-details-marker { display: none; }
+    .lt-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600;
+      background: var(--sec); color: var(--fg);
+    }
+
+    /* 401(k) Contribution Box */
+    .k401-box {
+      background: color-mix(in srgb, var(--c4) 9%, var(--bg));
+      border: 1px solid color-mix(in srgb, var(--c4) 32%, var(--border));
+      border-radius: var(--r-md); padding: 11px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .k401-row { display: flex; gap: 7px; align-items: center; }
+
     /* Edit & Feeds */
     .edit-layout { display: flex; flex-direction: column; gap: 16px; }
     .edit-grid { display: flex; flex-direction: column; gap: 10px; }
     .edit-card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .feeds-grid { display: flex; flex-direction: column; gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .field-lbl { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .inp, .sel {
       width: 100%; padding: 9px 11px; border-radius: var(--r-md);
@@ -312,7 +337,7 @@
     }
     .nav-btn[data-active="true"] { color: var(--fg); font-weight: 600; }
 
-    /* Position Detail Bottom Sheet (Mobile) -> Right Slide-Over Drawer (Desktop) */
+    /* Position Detail Bottom Sheet / Desktop Slide-Over Drawer */
     .sheet-backdrop {
       position: fixed; inset: 0; z-index: 60;
       background: rgba(0, 0, 0, 0.52); opacity: 0; pointer-events: none;
@@ -321,7 +346,8 @@
     }
     .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
     .sheet {
-      width: 100%; max-width: 460px; background: var(--card);
+      width: 100%; max-width: 460px; max-height: 90dvh; overflow-y: auto;
+      background: var(--card);
       border-top-left-radius: 20px; border-top-right-radius: 20px;
       border-top: 1px solid var(--border);
       padding: 10px 18px max(22px, env(safe-area-inset-bottom));
@@ -352,7 +378,6 @@
 
     /* =====================================================================
        DESKTOP WEB APP LAYOUT (>= 900px)
-       Unlocks full-width 1360px terminal with side-by-side Pie & Watchlist
        ===================================================================== */
     @media (min-width: 900px) {
       .desk-only { display: block; }
@@ -366,10 +391,9 @@
       main { padding: 24px 28px 48px; }
       .toast { bottom: 28px; }
 
-      /* Overview: Side-by-side Left Chart+Ledger + Right Sticky Pie Sidebar */
       .desktop-overview[data-overview="true"] {
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) 396px;
+        grid-template-columns: minmax(0, 1.5fr) 416px;
         gap: 24px;
         align-items: start;
       }
@@ -384,7 +408,6 @@
         top: 76px;
       }
 
-      /* Elevated Hero + Chart Card on Desktop */
       .hero-block {
         background: var(--card);
         border: 1px solid var(--border);
@@ -396,15 +419,13 @@
       .tf-bar { justify-content: flex-start; gap: 22px; padding: 0 2px; }
       .tf-tab { padding: 8px 4px 11px; }
 
-      /* 4-Card KPI Strip on Desktop */
       .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
       .stat-box { padding: 13px 15px; border-radius: 14px; }
-      .stat-v { font-size: 16px; }
+      .stat-v { font-size: 15.5px; }
 
-      /* Institutional Positions Ledger Table on Desktop */
       .desk-tbl-hdr {
         display: grid;
-        grid-template-columns: minmax(175px, 1.45fr) 126px 116px 124px 112px 76px;
+        grid-template-columns: minmax(175px, 1.45fr) 124px 114px 120px 108px 78px;
         gap: 10px;
         padding: 10px 16px;
         border-bottom: 1px solid var(--border);
@@ -413,7 +434,7 @@
       }
       .row {
         display: grid;
-        grid-template-columns: minmax(175px, 1.45fr) 126px 116px 124px 112px 76px;
+        grid-template-columns: minmax(175px, 1.45fr) 124px 114px 120px 108px 78px;
         gap: 10px;
         padding: 13px 16px;
         align-items: center;
@@ -423,7 +444,6 @@
       .row .desk-feed-cell { display: flex; justify-content: flex-end; }
       .row .mob-sub-only { display: none; }
 
-      /* Edit Tab 2-Column Workspace on Desktop */
       .edit-layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 360px;
@@ -437,7 +457,6 @@
       }
       .edit-side { position: sticky; top: 76px; }
 
-      /* Feeds Tab 2-Column Grid on Desktop */
       .feeds-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -445,13 +464,11 @@
         align-items: start;
       }
 
-      /* Right Slide-Over Asset Inspector Drawer on Desktop */
       .sheet-backdrop { align-items: stretch; justify-content: flex-end; }
       .sheet {
-        width: 410px; max-width: 92vw; height: 100dvh;
+        width: 420px; max-width: 92vw; max-height: 100dvh; height: 100dvh;
         border-radius: 0; border-top: 0; border-left: 1px solid var(--border);
         padding: 22px 24px 28px;
-        overflow-y: auto;
         transform: translateX(100%);
       }
       .sheet-backdrop.open .sheet { transform: translateX(0); }
@@ -462,7 +479,7 @@
 </head>
 <body>
   <div class="shell">
-    <!-- Sticky Header (Adapts seamlessly from iPhone Dynamic Island to Full Desktop Bar) -->
+    <!-- Sticky Header -->
     <header class="hdr">
       <div class="hdr-inner">
         <div class="hdr-left">
@@ -478,7 +495,6 @@
           <span id="mFeedLabel" class="feed-lbl mono trunc">Connecting 24/7…</span>
         </div>
 
-        <!-- Desktop Top Nav -->
         <nav class="desk-nav" aria-label="Desktop navigation">
           <button data-dtab="home" class="desk-nav-btn" data-active="true">Overview</button>
           <button data-dtab="edit" class="desk-nav-btn">Update Positions</button>
@@ -538,11 +554,11 @@
               <div id="mCashVal" class="stat-v mono num">$0</div>
             </div>
             <div class="stat-box">
-              <div class="stat-k">24/7 Live</div>
-              <div id="mCovVal" class="stat-v mono num">--</div>
+              <div class="stat-k">SPCX + TSLA</div>
+              <div id="mMuskVal" class="stat-v mono num">--</div>
             </div>
             <div class="stat-box desk-only">
-              <div id="mFourthK" class="stat-k">Top 24H Mover</div>
+              <div id="mFourthK" class="stat-k">24/7 Live NAV</div>
               <div id="mFourthV" class="stat-v mono num">--</div>
             </div>
           </div>
@@ -572,26 +588,30 @@
           </div>
         </section>
 
-        <!-- TAB 2: PIE BREAKDOWN (Sticky Right Sidebar on Desktop!) -->
+        <!-- TAB 2: ALLOCATION + LOOK-THROUGH EXPOSURE (Sticky Right Sidebar on Desktop) -->
         <section id="view-pie" class="tab-view">
           <div class="flex-between">
             <div>
               <h2>Allocation</h2>
-              <p class="sub">Tap or click any slice to focus</p>
+              <p class="sub" id="mPieSubtitle">Direct holdings &amp; BPTRX look-through</p>
             </div>
             <div id="mPieModeBar" class="pill-row mono">
               <button data-pmode="holdings" class="pill" data-active="true">Holdings</button>
+              <button data-pmode="lookthrough" class="pill">Look-Through</button>
               <button data-pmode="class" class="pill">Class</button>
             </div>
           </div>
 
           <div class="card pie-box">
             <div class="flex-between" style="width:100%;margin-bottom:8px">
-              <span class="eyebrow mono">Net Worth Share</span>
+              <span id="mPieEyebrow" class="eyebrow mono">Net Worth Share</span>
               <span id="mPieFocus" class="mono num" style="font-size:12.5px;font-weight:700">--</span>
             </div>
             <svg id="mPieSvg" width="264" height="264" viewBox="0 0 264 264" style="overflow:visible;max-width:100%"></svg>
           </div>
+
+          <!-- True Look-Through SpaceX + Tesla Breakdown Card -->
+          <div id="mLookThroughCard" class="card lt-card"></div>
 
           <div id="mPieKey" class="card list"></div>
 
@@ -601,7 +621,6 @@
             <div id="mClassGrid" class="class-grid"></div>
           </div>
 
-          <!-- Desktop-only Compact 24/7 Watchlist tucked below Pie -->
           <div class="card card-pad gap-col desk-only">
             <div class="flex-between">
               <h3 class="mono">24/7 Watchlist</h3>
@@ -612,7 +631,7 @@
         </section>
       </div>
 
-      <!-- TAB 3: UPDATE POSITIONS -->
+      <!-- TAB 3: UPDATE POSITIONS (+ 401k BPTRX Contribution Adder) -->
       <section id="view-edit" class="tab-view">
         <div class="flex-between">
           <div>
@@ -631,7 +650,7 @@
           <div class="gap-col edit-side">
             <div class="card card-pad gap-col">
               <h3 class="mono">Private Cross-Device Sync</h3>
-              <p class="sub" style="margin:0">Your holdings stay strictly on your device. Copy a private <code>#p=…</code> link to sync updates between your laptop and iPhone.</p>
+              <p class="sub" style="margin:0">Your holdings stay strictly on your device. Copy a private <code>#p=…</code> link to sync updates (like new 401k shares) between your laptop and iPhone.</p>
               <button id="mCopySyncBtn" class="btn-outline mono" style="width:100%;flex:none">
                 Copy Private Sync Link (#p=…)
               </button>
@@ -641,15 +660,16 @@
               <h3 class="mono">Add Position</h3>
               <form id="mAddForm" class="gap-col">
                 <div class="grid-2">
-                  <input id="maSym" class="inp mono" type="text" required placeholder="Ticker (e.g. BTC)" style="text-transform:uppercase" />
+                  <input id="maSym" class="inp mono" type="text" required placeholder="Ticker (BTC)" style="text-transform:uppercase" />
                   <select id="maType" class="sel mono">
                     <option value="stock">Stock</option>
+                    <option value="fund">Mutual Fund</option>
                     <option value="etf">ETF</option>
                     <option value="crypto">Crypto</option>
                     <option value="cash">Cash</option>
                   </select>
                 </div>
-                <input id="maName" class="inp" type="text" placeholder="Company / Token Name (optional)" />
+                <input id="maName" class="inp" type="text" placeholder="Company / Fund Name (optional)" />
                 <div class="grid-2">
                   <input id="maQty" class="inp mono num" type="number" inputmode="decimal" step="any" min="0" required placeholder="Shares / Qty" />
                   <input id="maPrice" class="inp mono num" type="number" inputmode="decimal" step="any" min="0" required placeholder="Price ($)" />
@@ -697,15 +717,21 @@
                   <input id="mBasisToggle" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--fg)" />
                 </label>
               </div>
+              <div class="kv-row">
+                <label class="flex-between" style="width:100%;cursor:pointer">
+                  <span class="muted">24/7 Implied BPTRX NAV (from live SPCX/TSLA)</span>
+                  <input id="mBptrxEstToggle" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--fg)" />
+                </label>
+              </div>
             </div>
 
             <div class="card card-pad gap-col">
-              <div style="font-size:13px;font-weight:600">Optional Finnhub Key (live RONB)</div>
+              <div style="font-size:13px;font-weight:600">Optional Finnhub Key (Mutual Fund / ETF Close)</div>
               <div class="flex-row">
                 <input id="mFhKey" class="inp mono" type="text" placeholder="Paste free Finnhub token" style="flex:1;padding:8px 10px" />
                 <button id="mSaveFh" class="btn-primary" style="width:auto;padding:9px 14px;font-size:13px">Save</button>
               </div>
-              <div class="muted" style="font-size:11.5px">Stored locally on this device only. Polls RONB on the same 3s cycle.</div>
+              <div class="muted" style="font-size:11.5px">Stored locally on this device only.</div>
             </div>
 
             <div class="flex-row">
@@ -722,7 +748,7 @@
       </section>
     </main>
 
-    <!-- Mobile Bottom Tab Bar (Hidden on Desktop >= 900px) -->
+    <!-- Mobile Bottom Tab Bar -->
     <nav class="ios-nav" aria-label="Mobile navigation">
       <button data-tab="home" class="nav-btn" data-active="true">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>
@@ -759,12 +785,17 @@
         <div id="shRangeBar" class="pill-row mono">
           <button data-shrange="24H" class="pill" data-active="true">24H</button>
           <button data-shrange="7D" class="pill">7D</button>
+          <button data-shrange="1Y" class="pill">1Y</button>
         </div>
       </div>
       <div style="height:108px;margin-top:12px">
         <canvas id="shSpark" style="width:100%;height:100%;display:block"></canvas>
       </div>
       <div class="sheet-grid" id="shStats"></div>
+
+      <!-- BPTRX-specific Look-Through & 401(k) Contribution Adder -->
+      <div id="shBptrxExtra" style="display:none;margin-bottom:14px" class="gap-col"></div>
+
       <div class="card card-pad gap-col" style="background:var(--bg);margin-bottom:14px">
         <div class="grid-2">
           <label>
@@ -784,9 +815,9 @@
   <div id="mToast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const DATA = {"times24h":[1797385500,1797386400,1797387300,1797388200,1797389100,1797390000,1797390900,1797391800,1797392700,1797393600,1797394500,1797395400,1797396300,1797397200,1797398100,1797399000,1797399900,1797400800,1797401700,1797402600,1797403500,1797404400,1797405300,1797406200,1797407100,1797408000,1797408900,1797409800,1797410700,1797411600,1797412500,1797413400,1797414300,1797415200,1797416100,1797417000,1797417900,1797418800,1797419700,1797420600,1797421500,1797422400,1797423300,1797424200,1797425100,1797426000,1797426900,1797427800,1797428700,1797429600,1797430500,1797431400,1797432300,1797433200,1797434100,1797435000,1797435900,1797436800,1797437700,1797438600,1797439500,1797440400,1797441300,1797442200,1797443100,1797444000,1797444900,1797445800,1797446700,1797447600,1797448500,1797449400,1797450300,1797451200,1797452100,1797453000,1797453900,1797454800,1797455700,1797456600,1797457500,1797458400,1797459300,1797460200,1797461100,1797462000,1797462900,1797463800,1797464700,1797465600,1797466500,1797467400,1797468300,1797469200,1797470100,1797471000,1797471900],"times7d":[1796860800,1796868000,1796875200,1796882400,1796889600,1796896800,1796904000,1796911200,1796918400,1796925600,1796932800,1796940000,1796947200,1796954400,1796961600,1796968800,1796976000,1796983200,1796990400,1796997600,1797004800,1797012000,1797019200,1797026400,1797033600,1797040800,1797048000,1797055200,1797062400,1797069600,1797076800,1797084000,1797091200,1797098400,1797105600,1797112800,1797120000,1797127200,1797134400,1797141600,1797148800,1797156000,1797163200,1797170400,1797177600,1797184800,1797192000,1797199200,1797206400,1797213600,1797220800,1797228000,1797235200,1797242400,1797249600,1797256800,1797264000,1797271200,1797278400,1797285600,1797292800,1797300000,1797307200,1797314400,1797321600,1797328800,1797336000,1797343200,1797350400,1797357600,1797364800,1797372000,1797379200,1797386400,1797393600,1797400800,1797408000,1797415200,1797422400,1797429600,1797436800,1797444000,1797451200,1797458400,1797465600],"dates1y":["2025-12-17","2025-12-19","2025-12-23","2025-12-26","2025-12-30","2026-01-02","2026-01-06","2026-01-08","2026-01-12","2026-01-14","2026-01-16","2026-01-21","2026-01-23","2026-01-27","2026-01-29","2026-02-02","2026-02-04","2026-02-06","2026-02-10","2026-02-12","2026-02-17","2026-02-19","2026-02-23","2026-02-25","2026-02-27","2026-03-03","2026-03-05","2026-03-09","2026-03-11","2026-03-13","2026-03-17","2026-03-19","2026-03-23","2026-03-25","2026-03-27","2026-03-31","2026-04-02","2026-04-07","2026-04-09","2026-04-13","2026-04-15","2026-04-17","2026-04-21","2026-04-23","2026-04-27","2026-04-29","2026-05-01","2026-05-05","2026-05-07","2026-05-11","2026-05-13","2026-05-15","2026-05-19","2026-05-21","2026-05-26","2026-05-28","2026-06-01","2026-06-03","2026-06-05","2026-06-09","2026-06-11","2026-06-15","2026-06-17","2026-06-22","2026-06-24","2026-06-26","2026-06-30","2026-07-02","2026-07-07","2026-07-09","2026-07-13","2026-07-15","2026-07-17","2026-07-21","2026-07-23","2026-07-27","2026-07-29","2026-07-31","2026-08-04","2026-08-06","2026-08-10","2026-08-12","2026-08-14","2026-08-18","2026-08-20","2026-08-24","2026-08-26","2026-08-28","2026-09-01","2026-09-03","2026-09-08","2026-09-10","2026-09-14","2026-09-16","2026-09-17","2026-09-18","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-25","2026-09-28","2026-09-29","2026-09-30","2026-10-01","2026-10-02","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16"],"holdings":[{"id":"spcx","symbol":"SPCX","name":"SpaceX","type":"stock","shares":1,"costBasis":null,"regPrice":147.21,"xyzSymbol":"xyz:SPCX","xyzMark":147.67,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[148.32,148.1,148.43,148.98,149.1,149.33,149.49,149.95,149.85,149.68,149.68,149.65,149.96,150.55,150.71,150.5,150.39,150.21,150.03,150.15,150.2,150.14,150.18,150.24,149.89,150.06,150.14,150.21,150.15,150.11,150.2,150.28,150.22,150.3,149.97,150.01,150.03,150.1,150.3,150.59,150.33,151.12,150.93,151.23,150.99,150.52,150.62,150.42,150.44,150.56,150.58,149.81,148.66,149.89,149.13,148.59,147.17,144.9,145.33,145.68,144.72,146.59,146.39,147.22,146.88,147.29,147.76,148.21,148.89,148.75,148.1,148.05,147.78,147.77,148.36,148.18,147.16,147.21,147.4,147.31,147.32,147.45,147.48,147.19,147.22,147.55,147.55,147.4,147.4,147.26,147.32,147.44,147.41,147.45,147.56,147.8,147.67],"s5d":[136.48,136.99,137.5,138.32,138.51,138.93,138.14,138.55,139.06,137.89,137.98,136.45,135.65,136.46,136.62,136.32,136.82,139.26,138.75,141.92,140.42,140.91,143.72,143.71,144.14,144.54,144.32,144.36,144.83,144.75,145.27,145.44,144.68,145.03,145.17,144.68,144.73,144.77,144.84,145.11,144.81,144.6,144.75,144.51,144.63,144.56,144.56,143.73,143.46,144.21,144.26,145.54,144.52,144.08,144.6,147.24,146.75,146.96,146.62,146.13,145.26,146.21,146.91,146.6,146.35,145.98,146.85,147.66,147.63,148.35,148.89,148.28,148.32,149.85,150.39,149.89,150.22,150.33,150.44,147.17,146.88,147.78,147.32,147.4,147.67],"s1y":[160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,192.5,191.8,154.6,154.5,153.2,170.9,162.0,149.5,152.2,139.1,135.3,124.0,123.5,118.2,113.5,112.5,108.4,125.3,114.9,138.7,146.2,140.0,143.3,134.0,135.0,139.6,141.5,142.2,149.7,153.5,148.2,148.2,150.9,154.8,152.7,151.8,154.7,148.4,148.0,148.7,145.5,149.2,150.9,148.1,159.0,171.1,171.9,167.6,160.6,162.6,163.4,156.5,152.2,148.6,146.0,148.0,147.8,159.3,144.8,147.5,146.9,148.6,145.2,143.9,134.7,136.4,141.3,135.9,123.6,134.3,142.1,143.1,139.8,139.9,139.1,137.4,141.7,143.5,138.4,127.8,133.3,125.8,127.4,133.6,137.9,137.5,139.9,138.7,132.0,128.2,135.1,138.0,139.2,144.8,146.9,149.2,147.2]},{"id":"goog","symbol":"GOOG","name":"Alphabet","type":"stock","shares":1,"costBasis":null,"regPrice":261.96,"xyzSymbol":"xyz:GOOGL","xyzMark":267.965,"xyzBasis":0.984812,"coinbaseProduct":null,"s1d":[260.93,260.7,261.1,262.24,262.78,263.59,263.26,264.06,264.42,264.62,264.28,264.1,264.61,264.76,264.91,263.89,263.73,263.54,263.54,263.75,263.44,263.23,263.4,263.92,263.48,263.94,264.0,264.17,263.94,264.49,264.54,264.31,263.98,263.83,263.36,263.51,263.37,263.6,264.05,264.38,264.08,264.17,264.1,264.46,264.57,264.17,264.36,264.02,264.11,264.09,263.53,261.69,261.11,262.09,261.81,260.17,260.78,261.15,261.93,262.93,263.4,263.32,262.64,263.85,263.56,263.81,263.45,264.09,266.0,266.71,266.23,265.69,266.45,266.32,266.44,266.08,265.92,266.13,266.52,266.64,266.42,266.73,266.95,266.95,266.92,267.43,267.16,266.87,267.04,266.5,267.04,267.16,267.29,266.73,267.18,268.05,267.97],"s5d":[279.7,281.15,281.3,281.22,280.44,281.38,280.05,274.85,272.51,270.98,271.35,270.0,269.56,269.98,268.95,267.64,268.87,268.58,266.59,267.17,268.02,267.61,269.81,269.9,270.41,270.48,270.71,271.27,271.45,271.4,271.51,271.71,271.34,271.33,271.74,270.36,270.31,270.82,271.29,271.52,271.59,270.73,271.05,270.72,270.95,271.0,270.99,269.95,270.34,270.89,270.91,271.67,271.61,270.44,269.83,272.37,269.47,268.5,267.74,268.17,267.1,268.29,268.91,269.06,268.8,268.24,268.94,265.44,264.23,264.12,262.71,261.14,260.93,264.42,263.73,263.48,263.98,264.08,264.11,260.78,263.56,266.45,266.42,267.04,267.97],"s1y":[298.1,308.6,315.7,315.0,314.6,315.3,314.6,326.0,332.7,336.3,330.3,328.4,328.4,335.0,338.7,344.9,333.3,323.1,318.6,309.4,302.8,303.6,311.7,313.0,311.4,303.6,300.9,306.0,308.4,301.5,309.4,305.7,299.0,289.6,273.8,286.9,294.5,303.9,316.4,319.2,334.5,339.4,330.5,337.8,348.5,347.3,383.2,384.3,395.3,386.8,399.0,393.3,384.9,383.5,384.8,386.1,372.6,355.7,365.8,362.3,356.6,367.1,362.1,348.8,345.0,334.7,353.3,356.2,363.6,356.2,350.7,370.2,346.1,346.2,318.3,326.6,335.8,356.6,375.4,356.6,355.8,342.4,343.5,341.3,338.2,344.6,339.1,342.9,332.0,339.1,335.4,330.4,345.7,339.4,343.7,344.4,350.9,347.4,335.0,339.0,341.1,339.2,337.3,340.7,334.9,340.4,343.8,344.6,347.4,344.9,347.9,349.0,349.5,343.6,344.9,336.9,340.2,336.4,330.9,320.8,317.3,314.2,316.8,321.9,282.3,278.2,278.0,278.3,287.3,281.7,283.9,286.0,284.9,290.6,295.4,292.5,281.3,277.6,279.2,271.0,264.0,279.5,276.6,271.0,272.4,291.8,296.6,288.5,287.7,281.8,284.0,280.1,278.6,268.3,264.8,263.0,258.9,262.0]},{"id":"lly","symbol":"LLY","name":"Eli Lilly","type":"stock","shares":1,"costBasis":null,"regPrice":1331.11,"xyzSymbol":"xyz:LLY","xyzMark":1331.1,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[1348.2,1347.9,1347.9,1347.3,1351.1,1351.3,1349.7,1350.8,1351.9,1351.9,1351.9,1351.6,1352.0,1350.0,1351.0,1350.1,1350.7,1350.7,1350.7,1349.5,1350.4,1349.4,1349.4,1351.4,1350.0,1349.4,1349.7,1350.1,1350.2,1349.6,1351.1,1350.2,1349.5,1349.6,1349.6,1349.1,1349.1,1348.5,1348.4,1348.2,1346.0,1344.2,1344.0,1341.2,1339.2,1336.6,1333.5,1333.9,1334.2,1335.0,1335.4,1331.4,1332.3,1330.5,1337.0,1333.8,1335.8,1332.4,1330.2,1331.7,1333.8,1334.3,1336.4,1336.7,1336.3,1339.1,1337.5,1337.5,1335.7,1335.0,1333.5,1333.5,1332.1,1330.7,1330.7,1326.5,1325.1,1330.0,1331.9,1331.3,1330.8,1331.3,1330.8,1330.5,1330.2,1329.2,1329.2,1328.7,1329.1,1329.1,1331.0,1331.2,1331.0,1329.8,1330.2,1330.0,1331.1],"s5d":[1403.9,1407.0,1406.7,1404.8,1407.7,1406.4,1401.9,1386.1,1378.7,1369.6,1370.1,1371.1,1371.4,1375.1,1375.2,1374.8,1368.4,1371.6,1364.5,1385.5,1380.8,1374.6,1377.4,1376.3,1376.2,1376.5,1376.3,1375.7,1376.4,1377.3,1377.3,1377.1,1377.3,1377.1,1377.2,1377.4,1377.9,1377.4,1377.7,1379.8,1381.7,1381.1,1380.8,1381.2,1381.5,1381.5,1381.1,1381.6,1380.9,1382.1,1380.2,1385.0,1380.0,1376.7,1368.3,1373.2,1360.9,1361.9,1363.7,1364.5,1364.8,1371.5,1378.4,1375.1,1374.0,1369.5,1371.2,1351.8,1341.7,1346.0,1347.5,1347.7,1348.2,1351.9,1350.7,1350.0,1349.5,1346.0,1334.2,1335.8,1336.3,1332.1,1330.8,1329.1,1331.1],"s1y":[1041.8,1071.4,1071.6,1077.8,1079.8,1080.4,1064.0,1085.2,1081.0,1073.3,1038.4,1078.5,1064.3,1039.5,1024.1,1044.1,1107.1,1058.2,1025.0,1038.3,1036.0,1023.2,1058.6,1028.8,1052.0,1007.7,983.3,1008.4,999.8,985.1,930.4,917.5,910.5,916.3,878.2,919.8,935.6,931.1,955.2,929.5,905.0,927.0,903.0,917.6,868.3,851.2,963.3,988.9,975.0,967.0,1015.8,1004.9,1021.4,1041.7,1064.7,1126.8,1082.2,1078.8,1131.4,1144.7,1161.0,1129.3,1112.0,1102.1,1117.3,1208.1,1199.4,1213.9,1235.6,1217.0,1181.9,1156.6,1179.1,1175.4,1185.9,1197.5,1210.0,1148.8,1115.7,1191.9,1231.9,1220.3,1180.2,1225.7,1244.4,1246.9,1189.4,1174.6,1160.0,1159.6,1123.9,1123.0,1138.3,1137.8,1152.4,1152.9,1164.9,1170.1,1151.0,1181.9,1183.5,1184.8,1184.6,1157.1,1149.8,1142.8,1143.1,1157.5,1188.7,1169.6,1179.3,1182.6,1166.5,1208.7,1251.6,1257.0,1240.3,1283.7,1270.8,1306.7,1273.5,1279.1,1281.9,1288.3,1373.7,1417.5,1411.0,1409.4,1418.0,1364.7,1354.0,1412.0,1432.3,1437.3,1427.3,1443.5,1431.7,1415.5,1382.8,1351.1,1347.1,1364.6,1407.6,1392.2,1392.4,1394.3,1376.9,1410.5,1391.0,1424.1,1428.5,1424.1,1407.7,1370.0,1374.9,1363.3,1347.5,1331.1]},{"id":"ronb","symbol":"RONB","name":"Baron First Principles ETF","type":"etf","shares":1,"costBasis":null,"regPrice":25.31,"xyzSymbol":null,"xyzMark":null,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.15,25.25,25.24,25.18,25.14,24.92,25.01,24.98,25.03,25.07,25.12,25.19,25.23,25.25,25.27,25.31,25.38,25.39,25.34,25.33,25.25,25.34,25.33,25.31,25.26,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31,25.31],"s5d":[24.98,24.98,24.98,24.98,24.98,24.98,24.98,24.98,24.69,24.59,24.47,24.57,24.57,24.57,24.57,24.57,24.57,24.57,24.57,24.57,24.91,24.83,24.78,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.12,25.37,25.29,25.3,25.22,25.22,25.22,25.22,25.22,25.22,25.22,25.22,25.22,25.31,25.28,25.29,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,25.27,24.92,25.25,25.34,25.31,25.31],"s1y":[25.1,25.4,25.5,25.4,25.2,24.7,25.3,25.2,25.1,24.9,24.9,24.7,24.8,24.4,24.2,24.1,23.9,23.8,24.0,23.5,23.5,23.9,23.4,23.9,24.3,24.5,24.7,24.3,23.9,23.4,23.9,23.3,23.3,22.9,22.2,22.9,22.8,22.6,22.7,23.0,23.8,24.2,24.1,23.5,23.4,23.2,23.2,23.0,23.5,23.2,22.9,22.8,22.9,23.5,23.9,24.2,24.7,24.1,23.9,23.9,23.9,25.8,25.2,23.4,23.5,23.5,24.4,24.3,24.0,24.0,23.4,23.2,22.5,22.2,21.2,21.4,21.6,21.0,22.3,21.7,23.7,24.0,23.9,23.9,23.5,23.8,23.9,24.1,23.8,24.6,24.0,23.3,23.6,23.5,23.8,23.6,23.8,23.9,23.4,23.4,23.5,23.2,23.4,23.4,23.4,24.1,25.0,25.3,24.9,24.7,25.0,25.2,24.8,24.4,24.6,24.2,24.3,24.7,25.5,24.7,24.7,24.8,24.8,24.5,24.7,24.0,24.6,24.8,24.7,23.2,24.0,25.0,25.1,25.1,24.9,24.9,24.6,24.5,24.8,24.0,23.2,23.9,23.4,23.6,24.4,24.8,25.0,25.3,25.2,24.7,24.1,24.8,25.0,24.6,25.1,25.2,25.2,25.3]},{"id":"tsla","symbol":"TSLA","name":"Tesla","type":"stock","shares":1,"costBasis":null,"regPrice":363.56,"xyzSymbol":"xyz:TSLA","xyzMark":366.355,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[363.97,363.47,363.86,365.74,366.87,368.27,367.76,369.2,368.75,369.03,369.02,368.32,369.09,370.17,371.11,371.22,371.12,370.51,370.82,371.29,371.01,370.87,371.31,372.35,371.92,372.06,372.17,373.42,373.18,373.1,372.95,371.97,371.87,371.08,370.46,370.58,370.6,371.1,371.27,371.38,371.16,370.98,370.71,371.53,371.2,370.89,371.19,370.48,371.76,371.46,371.55,365.88,363.16,365.08,363.69,363.01,363.55,359.73,360.4,362.89,362.98,362.89,361.66,362.22,361.9,362.3,363.28,364.81,367.9,368.54,367.44,366.37,366.65,367.35,366.9,364.91,363.38,363.3,364.23,364.93,365.23,364.91,365.12,365.01,364.58,365.35,365.28,365.24,365.15,364.37,364.64,365.33,365.9,364.94,365.66,366.81,366.36],"s5d":[348.28,350.91,351.55,351.28,350.14,351.74,350.57,351.39,349.95,346.24,346.23,345.2,343.93,343.97,343.6,342.8,344.02,348.88,346.04,345.62,345.79,349.98,349.81,350.05,351.16,350.53,351.25,351.29,351.42,351.41,352.02,352.21,351.53,351.12,351.24,350.51,350.87,351.69,352.72,353.07,352.96,352.16,352.26,352.21,352.41,352.62,352.82,351.26,351.6,354.67,353.94,356.57,355.23,354.94,355.21,364.95,362.02,366.11,363.09,363.43,361.24,363.73,365.21,366.32,364.86,369.52,372.19,367.35,368.63,367.26,366.7,364.6,363.97,368.75,371.12,371.92,371.87,371.16,371.76,363.55,361.9,366.65,365.23,365.15,366.36],"s1y":[467.3,481.2,485.6,475.2,454.4,438.1,433.0,435.8,449.0,439.2,437.5,431.4,449.1,430.9,416.6,421.8,406.0,411.1,425.2,417.1,410.6,411.7,399.8,417.4,402.5,392.4,405.6,398.7,407.8,391.2,399.3,380.3,380.9,385.9,361.8,371.8,360.6,346.6,345.6,352.4,391.9,400.6,386.4,373.7,378.7,372.8,390.8,389.4,411.8,445.0,445.3,422.2,404.1,417.9,433.6,442.1,415.9,423.7,391.0,396.7,399.1,411.1,396.4,405.1,375.5,379.7,420.6,393.4,402.9,406.6,394.8,394.5,380.8,378.9,319.7,309.2,298.3,311.2,327.4,319.5,330.9,327.5,342.3,336.9,345.1,348.9,345.8,348.8,356.1,376.4,368.2,363.6,359.0,358.1,366.2,364.3,375.3,378.9,380.1,377.9,372.1,357.4,352.8,354.8,354.1,370.6,378.7,380.7,377.8,375.0,382.7,378.0,375.2,367.2,362.4,354.7,368.1,373.7,386.5,374.6,372.2,391.6,407.5,404.2,403.3,399.8,403.8,398.5,385.2,343.7,358.2,378.1,379.8,390.8,397.4,390.2,379.7,380.1,383.7,374.4,345.8,385.5,384.7,380.1,400.0,413.7,424.5,424.6,424.8,410.6,368.1,364.7,349.0,347.9,349.2,362.6,366.2,363.6]},{"id":"pearl","symbol":"PEARL","name":"Pearl Research AI","type":"crypto","shares":1,"costBasis":null,"regPrice":1.6252,"xyzSymbol":null,"xyzMark":null,"xyzBasis":1.0,"coinbaseProduct":"PEARL-USD","s1d":[1.5773,1.5921,1.6015,1.6162,1.6163,1.6162,1.6066,1.6228,1.6242,1.6206,1.618,1.6258,1.6288,1.6263,1.6298,1.6395,1.6252,1.6318,1.6311,1.6257,1.6263,1.6215,1.6275,1.6353,1.6327,1.6297,1.6309,1.6289,1.6298,1.6291,1.627,1.6284,1.6289,1.623,1.6284,1.6237,1.621,1.6238,1.6268,1.63,1.6325,1.6311,1.633,1.628,1.6284,1.6274,1.6296,1.6272,1.6291,1.632,1.6293,1.6242,1.6268,1.62,1.6059,1.5927,1.6001,1.587,1.5876,1.5774,1.5896,1.5764,1.5822,1.5791,1.594,1.5869,1.5915,1.5958,1.5999,1.6123,1.6152,1.618,1.6198,1.6144,1.6022,1.6013,1.6159,1.6109,1.6124,1.6107,1.6115,1.61,1.6087,1.6085,1.6078,1.6216,1.6268,1.6173,1.6279,1.6222,1.623,1.6085,1.6227,1.6309,1.623,1.6252,1.6252],"s5d":[1.441,1.4531,1.456,1.462,1.4597,1.4804,1.4822,1.4514,1.462,1.4612,1.4616,1.4597,1.4629,1.4498,1.4689,1.4632,1.4611,1.475,1.4939,1.4709,1.452,1.5024,1.5495,1.6514,1.6683,1.6222,1.611,1.5864,1.5979,1.6324,1.6397,1.6464,1.6496,1.6327,1.6443,1.6617,1.6375,1.6334,1.6492,1.6387,1.6415,1.6324,1.6159,1.6412,1.6295,1.5876,1.623,1.6113,1.5864,1.594,1.5689,1.5696,1.5537,1.5512,1.5001,1.5222,1.5166,1.556,1.5314,1.4907,1.4525,1.4617,1.4518,1.4241,1.453,1.4627,1.5156,1.5346,1.5984,1.6274,1.6341,1.6171,1.5811,1.6163,1.6288,1.6263,1.6298,1.621,1.6284,1.6268,1.5896,1.5999,1.6159,1.6078,1.6252],"s1y":[1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.714,1.92,2.119,2.428,2.175,2.047,1.828,1.73,1.891,1.564,1.532,1.491,1.472,1.587,1.604,1.819,1.636,1.534,1.518,1.404,1.501,1.601,1.816,2.333,2.2,1.828,2.314,2.195,1.978,1.706,1.664,1.735,1.464,1.556,1.475,1.456,1.355,1.432,1.46,1.631,1.462,1.597,1.625]},{"id":"cash","symbol":"USD","name":"US Dollar Cash","type":"cash","shares":1000,"costBasis":1.0,"regPrice":1.0,"xyzSymbol":null,"xyzMark":null,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":null,"s5d":null,"s1y":null}],"watchlist":[{"symbol":"NVDA","name":"NVIDIA","type":"stock","xyzSymbol":"xyz:NVDA","price":124.68},{"symbol":"AAPL","name":"Apple","type":"stock","xyzSymbol":"xyz:AAPL","price":327.27},{"symbol":"BTC","name":"Bitcoin","type":"crypto","coinbaseProduct":"BTC-USD","price":44651.65},{"symbol":"ETH","name":"Ethereum","type":"crypto","coinbaseProduct":"ETH-USD","price":1379.52}]};
+    const DATA = {"times24h":[1797385500,1797386400,1797387300,1797388200,1797389100,1797390000,1797390900,1797391800,1797392700,1797393600,1797394500,1797395400,1797396300,1797397200,1797398100,1797399000,1797399900,1797400800,1797401700,1797402600,1797403500,1797404400,1797405300,1797406200,1797407100,1797408000,1797408900,1797409800,1797410700,1797411600,1797412500,1797413400,1797414300,1797415200,1797416100,1797417000,1797417900,1797418800,1797419700,1797420600,1797421500,1797422400,1797423300,1797424200,1797425100,1797426000,1797426900,1797427800,1797428700,1797429600,1797430500,1797431400,1797432300,1797433200,1797434100,1797435000,1797435900,1797436800,1797437700,1797438600,1797439500,1797440400,1797441300,1797442200,1797443100,1797444000,1797444900,1797445800,1797446700,1797447600,1797448500,1797449400,1797450300,1797451200,1797452100,1797453000,1797453900,1797454800,1797455700,1797456600,1797457500,1797458400,1797459300,1797460200,1797461100,1797462000,1797462900,1797463800,1797464700,1797465600,1797466500,1797467400,1797468300,1797469200,1797470100,1797471000,1797471900],"times7d":[1796860800,1796868000,1796875200,1796882400,1796889600,1796896800,1796904000,1796911200,1796918400,1796925600,1796932800,1796940000,1796947200,1796954400,1796961600,1796968800,1796976000,1796983200,1796990400,1796997600,1797004800,1797012000,1797019200,1797026400,1797033600,1797040800,1797048000,1797055200,1797062400,1797069600,1797076800,1797084000,1797091200,1797098400,1797105600,1797112800,1797120000,1797127200,1797134400,1797141600,1797148800,1797156000,1797163200,1797170400,1797177600,1797184800,1797192000,1797199200,1797206400,1797213600,1797220800,1797228000,1797235200,1797242400,1797249600,1797256800,1797264000,1797271200,1797278400,1797285600,1797292800,1797300000,1797307200,1797314400,1797321600,1797328800,1797336000,1797343200,1797350400,1797357600,1797364800,1797372000,1797379200,1797386400,1797393600,1797400800,1797408000,1797415200,1797422400,1797429600,1797436800,1797444000,1797451200,1797458400,1797465600],"dates1y":["2025-12-17","2025-12-19","2025-12-23","2025-12-26","2025-12-30","2026-01-02","2026-01-06","2026-01-08","2026-01-12","2026-01-14","2026-01-16","2026-01-21","2026-01-23","2026-01-27","2026-01-29","2026-02-02","2026-02-04","2026-02-06","2026-02-10","2026-02-12","2026-02-17","2026-02-19","2026-02-23","2026-02-25","2026-02-27","2026-03-03","2026-03-05","2026-03-09","2026-03-11","2026-03-13","2026-03-17","2026-03-19","2026-03-23","2026-03-25","2026-03-27","2026-03-31","2026-04-02","2026-04-07","2026-04-09","2026-04-13","2026-04-15","2026-04-17","2026-04-21","2026-04-23","2026-04-27","2026-04-29","2026-05-01","2026-05-05","2026-05-07","2026-05-11","2026-05-13","2026-05-15","2026-05-19","2026-05-21","2026-05-26","2026-05-28","2026-06-01","2026-06-03","2026-06-05","2026-06-09","2026-06-11","2026-06-15","2026-06-17","2026-06-22","2026-06-24","2026-06-26","2026-06-30","2026-07-02","2026-07-07","2026-07-09","2026-07-13","2026-07-15","2026-07-17","2026-07-21","2026-07-23","2026-07-27","2026-07-29","2026-07-31","2026-08-04","2026-08-06","2026-08-10","2026-08-12","2026-08-14","2026-08-18","2026-08-20","2026-08-24","2026-08-26","2026-08-28","2026-09-01","2026-09-03","2026-09-08","2026-09-10","2026-09-14","2026-09-16","2026-09-17","2026-09-18","2026-09-21","2026-09-22","2026-09-23","2026-09-24","2026-09-25","2026-09-28","2026-09-29","2026-09-30","2026-10-01","2026-10-02","2026-10-05","2026-10-06","2026-10-07","2026-10-08","2026-10-09","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06","2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-16","2026-11-17","2026-11-18","2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16"],"holdings":[{"id":"spcx","symbol":"SPCX","name":"SpaceX","type":"stock","shares":1,"costBasis":null,"regPrice":147.21,"xyzSymbol":"xyz:SPCX","xyzMark":147.67,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[148.32,148.1,148.43,148.98,149.1,149.33,149.49,149.95,149.85,149.68,149.68,149.65,149.96,150.55,150.71,150.5,150.39,150.21,150.03,150.15,150.2,150.14,150.18,150.24,149.89,150.06,150.14,150.21,150.15,150.11,150.2,150.28,150.22,150.3,149.97,150.01,150.03,150.1,150.3,150.59,150.33,151.12,150.93,151.23,150.99,150.52,150.62,150.42,150.44,150.56,150.58,149.81,148.66,149.89,149.13,148.59,147.17,144.9,145.33,145.68,144.72,146.59,146.39,147.22,146.88,147.29,147.76,148.21,148.89,148.75,148.1,148.05,147.78,147.77,148.36,148.18,147.16,147.21,147.4,147.31,147.32,147.45,147.48,147.19,147.22,147.55,147.55,147.4,147.4,147.26,147.32,147.44,147.41,147.45,147.56,147.8,147.67],"s5d":[136.48,136.99,137.5,138.32,138.51,138.93,138.14,138.55,139.06,137.89,137.98,136.45,135.65,136.46,136.62,136.32,136.82,139.26,138.75,141.92,140.42,140.91,143.72,143.71,144.14,144.54,144.32,144.36,144.83,144.75,145.27,145.44,144.68,145.03,145.17,144.68,144.73,144.77,144.84,145.11,144.81,144.6,144.75,144.51,144.63,144.56,144.56,143.73,143.46,144.21,144.26,145.54,144.52,144.08,144.6,147.24,146.75,146.96,146.62,146.13,145.26,146.21,146.91,146.6,146.35,145.98,146.85,147.66,147.63,148.35,148.89,148.28,148.32,149.85,150.39,149.89,150.22,150.33,150.44,147.17,146.88,147.78,147.32,147.4,147.67],"s1y":[160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,160.9,192.5,191.8,154.6,154.5,153.2,170.9,162.0,149.5,152.2,139.1,135.3,124.0,123.5,118.2,113.5,112.5,108.4,125.3,114.9,138.7,146.2,140.0,143.3,134.0,135.0,139.6,141.5,142.2,149.7,153.5,148.2,148.2,150.9,154.8,152.7,151.8,154.7,148.4,148.0,148.7,145.5,149.2,150.9,148.1,159.0,171.1,171.9,167.6,160.6,162.6,163.4,156.5,152.2,148.6,146.0,148.0,147.8,159.3,144.8,147.5,146.9,148.6,145.2,143.9,134.7,136.4,141.3,135.9,123.6,134.3,142.1,143.1,139.8,139.9,139.1,137.4,141.7,143.5,138.4,127.8,133.3,125.8,127.4,133.6,137.9,137.5,139.9,138.7,132.0,128.2,135.1,138.0,139.2,144.8,146.9,149.2,147.2]},{"id":"goog","symbol":"GOOG","name":"Alphabet","type":"stock","shares":1,"costBasis":null,"regPrice":261.96,"xyzSymbol":"xyz:GOOGL","xyzMark":267.965,"xyzBasis":0.984812,"coinbaseProduct":null,"s1d":[260.93,260.7,261.1,262.24,262.78,263.59,263.26,264.06,264.42,264.62,264.28,264.1,264.61,264.76,264.91,263.89,263.73,263.54,263.54,263.75,263.44,263.23,263.4,263.92,263.48,263.94,264.0,264.17,263.94,264.49,264.54,264.31,263.98,263.83,263.36,263.51,263.37,263.6,264.05,264.38,264.08,264.17,264.1,264.46,264.57,264.17,264.36,264.02,264.11,264.09,263.53,261.69,261.11,262.09,261.81,260.17,260.78,261.15,261.93,262.93,263.4,263.32,262.64,263.85,263.56,263.81,263.45,264.09,266.0,266.71,266.23,265.69,266.45,266.32,266.44,266.08,265.92,266.13,266.52,266.64,266.42,266.73,266.95,266.95,266.92,267.43,267.16,266.87,267.04,266.5,267.04,267.16,267.29,266.73,267.18,268.05,267.97],"s5d":[279.7,281.15,281.3,281.22,280.44,281.38,280.05,274.85,272.51,270.98,271.35,270.0,269.56,269.98,268.95,267.64,268.87,268.58,266.59,267.17,268.02,267.61,269.81,269.9,270.41,270.48,270.71,271.27,271.45,271.4,271.51,271.71,271.34,271.33,271.74,270.36,270.31,270.82,271.29,271.52,271.59,270.73,271.05,270.72,270.95,271.0,270.99,269.95,270.34,270.89,270.91,271.67,271.61,270.44,269.83,272.37,269.47,268.5,267.74,268.17,267.1,268.29,268.91,269.06,268.8,268.24,268.94,265.44,264.23,264.12,262.71,261.14,260.93,264.42,263.73,263.48,263.98,264.08,264.11,260.78,263.56,266.45,266.42,267.04,267.97],"s1y":[298.1,308.6,315.7,315.0,314.6,315.3,314.6,326.0,332.7,336.3,330.3,328.4,328.4,335.0,338.7,344.9,333.3,323.1,318.6,309.4,302.8,303.6,311.7,313.0,311.4,303.6,300.9,306.0,308.4,301.5,309.4,305.7,299.0,289.6,273.8,286.9,294.5,303.9,316.4,319.2,334.5,339.4,330.5,337.8,348.5,347.3,383.2,384.3,395.3,386.8,399.0,393.3,384.9,383.5,384.8,386.1,372.6,355.7,365.8,362.3,356.6,367.1,362.1,348.8,345.0,334.7,353.3,356.2,363.6,356.2,350.7,370.2,346.1,346.2,318.3,326.6,335.8,356.6,375.4,356.6,355.8,342.4,343.5,341.3,338.2,344.6,339.1,342.9,332.0,339.1,335.4,330.4,345.7,339.4,343.7,344.4,350.9,347.4,335.0,339.0,341.1,339.2,337.3,340.7,334.9,340.4,343.8,344.6,347.4,344.9,347.9,349.0,349.5,343.6,344.9,336.9,340.2,336.4,330.9,320.8,317.3,314.2,316.8,321.9,282.3,278.2,278.0,278.3,287.3,281.7,283.9,286.0,284.9,290.6,295.4,292.5,281.3,277.6,279.2,271.0,264.0,279.5,276.6,271.0,272.4,291.8,296.6,288.5,287.7,281.8,284.0,280.1,278.6,268.3,264.8,263.0,258.9,262.0]},{"id":"lly","symbol":"LLY","name":"Eli Lilly","type":"stock","shares":1,"costBasis":null,"regPrice":1331.11,"xyzSymbol":"xyz:LLY","xyzMark":1331.1,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[1348.2,1347.9,1347.9,1347.3,1351.1,1351.3,1349.7,1350.8,1351.9,1351.9,1351.9,1351.6,1352.0,1350.0,1351.0,1350.1,1350.7,1350.7,1350.7,1349.5,1350.4,1349.4,1349.4,1351.4,1350.0,1349.4,1349.7,1350.1,1350.2,1349.6,1351.1,1350.2,1349.5,1349.6,1349.6,1349.1,1349.1,1348.5,1348.4,1348.2,1346.0,1344.2,1344.0,1341.2,1339.2,1336.6,1333.5,1333.9,1334.2,1335.0,1335.4,1331.4,1332.3,1330.5,1337.0,1333.8,1335.8,1332.4,1330.2,1331.7,1333.8,1334.3,1336.4,1336.7,1336.3,1339.1,1337.5,1337.5,1335.7,1335.0,1333.5,1333.5,1332.1,1330.7,1330.7,1326.5,1325.1,1330.0,1331.9,1331.3,1330.8,1331.3,1330.8,1330.5,1330.2,1329.2,1329.2,1328.7,1329.1,1329.1,1331.0,1331.2,1331.0,1329.8,1330.2,1330.0,1331.1],"s5d":[1403.9,1407.0,1406.7,1404.8,1407.7,1406.4,1401.9,1386.1,1378.7,1369.6,1370.1,1371.1,1371.4,1375.1,1375.2,1374.8,1368.4,1371.6,1364.5,1385.5,1380.8,1374.6,1377.4,1376.3,1376.2,1376.5,1376.3,1375.7,1376.4,1377.3,1377.3,1377.1,1377.3,1377.1,1377.2,1377.4,1377.9,1377.4,1377.7,1379.8,1381.7,1381.1,1380.8,1381.2,1381.5,1381.5,1381.1,1381.6,1380.9,1382.1,1380.2,1385.0,1380.0,1376.7,1368.3,1373.2,1360.9,1361.9,1363.7,1364.5,1364.8,1371.5,1378.4,1375.1,1374.0,1369.5,1371.2,1351.8,1341.7,1346.0,1347.5,1347.7,1348.2,1351.9,1350.7,1350.0,1349.5,1346.0,1334.2,1335.8,1336.3,1332.1,1330.8,1329.1,1331.1],"s1y":[1041.8,1071.4,1071.6,1077.8,1079.8,1080.4,1064.0,1085.2,1081.0,1073.3,1038.4,1078.5,1064.3,1039.5,1024.1,1044.1,1107.1,1058.2,1025.0,1038.3,1036.0,1023.2,1058.6,1028.8,1052.0,1007.7,983.3,1008.4,999.8,985.1,930.4,917.5,910.5,916.3,878.2,919.8,935.6,931.1,955.2,929.5,905.0,927.0,903.0,917.6,868.3,851.2,963.3,988.9,975.0,967.0,1015.8,1004.9,1021.4,1041.7,1064.7,1126.8,1082.2,1078.8,1131.4,1144.7,1161.0,1129.3,1112.0,1102.1,1117.3,1208.1,1199.4,1213.9,1235.6,1217.0,1181.9,1156.6,1179.1,1175.4,1185.9,1197.5,1210.0,1148.8,1115.7,1191.9,1231.9,1220.3,1180.2,1225.7,1244.4,1246.9,1189.4,1174.6,1160.0,1159.6,1123.9,1123.0,1138.3,1137.8,1152.4,1152.9,1164.9,1170.1,1151.0,1181.9,1183.5,1184.8,1184.6,1157.1,1149.8,1142.8,1143.1,1157.5,1188.7,1169.6,1179.3,1182.6,1166.5,1208.7,1251.6,1257.0,1240.3,1283.7,1270.8,1306.7,1273.5,1279.1,1281.9,1288.3,1373.7,1417.5,1411.0,1409.4,1418.0,1364.7,1354.0,1412.0,1432.3,1437.3,1427.3,1443.5,1431.7,1415.5,1382.8,1351.1,1347.1,1364.6,1407.6,1392.2,1392.4,1394.3,1376.9,1410.5,1391.0,1424.1,1428.5,1424.1,1407.7,1370.0,1374.9,1363.3,1347.5,1331.1]},{"id":"bptrx","symbol":"BPTRX","name":"Baron Partners Fund (401k)","type":"fund","shares":1,"costBasis":null,"regPrice":277.61,"xyzSymbol":null,"xyzMark":null,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61,277.61],"s5d":[278.29,278.29,278.29,278.29,278.29,278.29,278.29,278.29,273.53,273.53,273.53,273.53,273.53,273.53,273.53,273.53,273.53,273.53,273.53,273.53,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,277.75,279.49,279.49,279.49,279.49,279.49,279.49,279.49,279.49,279.49,279.49,279.49,279.49,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,278.56,277.61,277.61,277.61,277.61,277.61],"s1y":[256.58,259.4,260.44,258.87,254.78,249.8,251.8,251.56,252.8,251.58,250.73,248.32,251.3,246.78,242.34,241.66,253.54,253.19,255.61,250.78,249.74,252.48,247.1,252.91,252.14,251.92,254.44,250.95,248.97,244.2,247.99,242.05,242.35,240.24,234.29,239.15,238.26,235.42,235.95,238.21,247.0,249.72,248.47,242.42,241.98,240.01,241.36,239.32,244.44,244.86,241.97,240.97,241.41,246.17,249.68,252.68,255.38,249.82,263.24,262.9,261.87,292.97,287.94,264.58,264.55,266.64,278.7,278.86,274.97,274.13,267.71,263.62,258.04,253.18,239.43,245.1,249.05,239.25,254.81,249.93,268.08,269.46,270.4,270.34,269.3,273.53,273.9,276.02,272.23,281.79,272.19,264.63,270.11,268.96,271.23,269.09,271.94,271.58,267.91,267.41,266.9,262.43,264.26,264.56,265.12,271.84,283.67,285.4,282.78,281.03,284.93,285.86,281.45,277.52,279.84,275.27,277.87,282.74,291.75,284.73,283.45,284.85,283.66,280.49,282.84,277.22,284.39,283.68,285.67,269.6,276.06,285.39,284.82,284.86,283.19,283.03,280.85,278.99,280.54,272.08,259.71,271.52,269.44,271.08,279.17,281.81,282.91,286.82,284.65,279.45,272.21,279.27,278.29,273.53,277.75,279.49,278.56,277.61],"lookThrough":{"asOf":"11/30/2026","spcxPct":28.7,"tslaPct":15.0,"grossPct":109.2,"otherTop":["MSCI 4.7%","SHOP 4.6%","SPOT 4.3%","H 4.0%","FDS 3.7%","SCHW 3.6%","ACGL 3.5%","IDXX 2.8%"]}},{"id":"tsla","symbol":"TSLA","name":"Tesla","type":"stock","shares":1,"costBasis":null,"regPrice":363.56,"xyzSymbol":"xyz:TSLA","xyzMark":366.355,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":[363.97,363.47,363.86,365.74,366.87,368.27,367.76,369.2,368.75,369.03,369.02,368.32,369.09,370.17,371.11,371.22,371.12,370.51,370.82,371.29,371.01,370.87,371.31,372.35,371.92,372.06,372.17,373.42,373.18,373.1,372.95,371.97,371.87,371.08,370.46,370.58,370.6,371.1,371.27,371.38,371.16,370.98,370.71,371.53,371.2,370.89,371.19,370.48,371.76,371.46,371.55,365.88,363.16,365.08,363.69,363.01,363.55,359.73,360.4,362.89,362.98,362.89,361.66,362.22,361.9,362.3,363.28,364.81,367.9,368.54,367.44,366.37,366.65,367.35,366.9,364.91,363.38,363.3,364.23,364.93,365.23,364.91,365.12,365.01,364.58,365.35,365.28,365.24,365.15,364.37,364.64,365.33,365.9,364.94,365.66,366.81,366.36],"s5d":[348.28,350.91,351.55,351.28,350.14,351.74,350.57,351.39,349.95,346.24,346.23,345.2,343.93,343.97,343.6,342.8,344.02,348.88,346.04,345.62,345.79,349.98,349.81,350.05,351.16,350.53,351.25,351.29,351.42,351.41,352.02,352.21,351.53,351.12,351.24,350.51,350.87,351.69,352.72,353.07,352.96,352.16,352.26,352.21,352.41,352.62,352.82,351.26,351.6,354.67,353.94,356.57,355.23,354.94,355.21,364.95,362.02,366.11,363.09,363.43,361.24,363.73,365.21,366.32,364.86,369.52,372.19,367.35,368.63,367.26,366.7,364.6,363.97,368.75,371.12,371.92,371.87,371.16,371.76,363.55,361.9,366.65,365.23,365.15,366.36],"s1y":[467.3,481.2,485.6,475.2,454.4,438.1,433.0,435.8,449.0,439.2,437.5,431.4,449.1,430.9,416.6,421.8,406.0,411.1,425.2,417.1,410.6,411.7,399.8,417.4,402.5,392.4,405.6,398.7,407.8,391.2,399.3,380.3,380.9,385.9,361.8,371.8,360.6,346.6,345.6,352.4,391.9,400.6,386.4,373.7,378.7,372.8,390.8,389.4,411.8,445.0,445.3,422.2,404.1,417.9,433.6,442.1,415.9,423.7,391.0,396.7,399.1,411.1,396.4,405.1,375.5,379.7,420.6,393.4,402.9,406.6,394.8,394.5,380.8,378.9,319.7,309.2,298.3,311.2,327.4,319.5,330.9,327.5,342.3,336.9,345.1,348.9,345.8,348.8,356.1,376.4,368.2,363.6,359.0,358.1,366.2,364.3,375.3,378.9,380.1,377.9,372.1,357.4,352.8,354.8,354.1,370.6,378.7,380.7,377.8,375.0,382.7,378.0,375.2,367.2,362.4,354.7,368.1,373.7,386.5,374.6,372.2,391.6,407.5,404.2,403.3,399.8,403.8,398.5,385.2,343.7,358.2,378.1,379.8,390.8,397.4,390.2,379.7,380.1,383.7,374.4,345.8,385.5,384.7,380.1,400.0,413.7,424.5,424.6,424.8,410.6,368.1,364.7,349.0,347.9,349.2,362.6,366.2,363.6]},{"id":"pearl","symbol":"PEARL","name":"Pearl Research AI","type":"crypto","shares":1,"costBasis":null,"regPrice":1.6252,"xyzSymbol":null,"xyzMark":null,"xyzBasis":1.0,"coinbaseProduct":"PEARL-USD","s1d":[1.5773,1.5921,1.6015,1.6162,1.6163,1.6162,1.6066,1.6228,1.6242,1.6206,1.618,1.6258,1.6288,1.6263,1.6298,1.6395,1.6252,1.6318,1.6311,1.6257,1.6263,1.6215,1.6275,1.6353,1.6327,1.6297,1.6309,1.6289,1.6298,1.6291,1.627,1.6284,1.6289,1.623,1.6284,1.6237,1.621,1.6238,1.6268,1.63,1.6325,1.6311,1.633,1.628,1.6284,1.6274,1.6296,1.6272,1.6291,1.632,1.6293,1.6242,1.6268,1.62,1.6059,1.5927,1.6001,1.587,1.5876,1.5774,1.5896,1.5764,1.5822,1.5791,1.594,1.5869,1.5915,1.5958,1.5999,1.6123,1.6152,1.618,1.6198,1.6144,1.6022,1.6013,1.6159,1.6109,1.6124,1.6107,1.6115,1.61,1.6087,1.6085,1.6078,1.6216,1.6268,1.6173,1.6279,1.6222,1.623,1.6085,1.6227,1.6309,1.623,1.6252,1.6252],"s5d":[1.441,1.4531,1.456,1.462,1.4597,1.4804,1.4822,1.4514,1.462,1.4612,1.4616,1.4597,1.4629,1.4498,1.4689,1.4632,1.4611,1.475,1.4939,1.4709,1.452,1.5024,1.5495,1.6514,1.6683,1.6222,1.611,1.5864,1.5979,1.6324,1.6397,1.6464,1.6496,1.6327,1.6443,1.6617,1.6375,1.6334,1.6492,1.6387,1.6415,1.6324,1.6159,1.6412,1.6295,1.5876,1.623,1.6113,1.5864,1.594,1.5689,1.5696,1.5537,1.5512,1.5001,1.5222,1.5166,1.556,1.5314,1.4907,1.4525,1.4617,1.4518,1.4241,1.453,1.4627,1.5156,1.5346,1.5984,1.6274,1.6341,1.6171,1.5811,1.6163,1.6288,1.6263,1.6298,1.621,1.6284,1.6268,1.5896,1.5999,1.6159,1.6078,1.6252],"s1y":[1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.885,1.714,1.92,2.119,2.428,2.175,2.047,1.828,1.73,1.891,1.564,1.532,1.491,1.472,1.587,1.604,1.819,1.636,1.534,1.518,1.404,1.501,1.601,1.816,2.333,2.2,1.828,2.314,2.195,1.978,1.706,1.664,1.735,1.464,1.556,1.475,1.456,1.355,1.432,1.46,1.631,1.462,1.597,1.625]},{"id":"cash","symbol":"USD","name":"US Dollar Cash","type":"cash","shares":1000,"costBasis":1.0,"regPrice":1.0,"xyzSymbol":null,"xyzMark":null,"xyzBasis":1.0,"coinbaseProduct":null,"s1d":null,"s5d":null,"s1y":null}],"watchlist":[{"symbol":"NVDA","name":"NVIDIA","type":"stock","xyzSymbol":"xyz:NVDA","price":124.68},{"symbol":"AAPL","name":"Apple","type":"stock","xyzSymbol":"xyz:AAPL","price":327.27},{"symbol":"BTC","name":"Bitcoin","type":"crypto","coinbaseProduct":"BTC-USD","price":44651.65},{"symbol":"ETH","name":"Ethereum","type":"crypto","coinbaseProduct":"ETH-USD","price":1379.52}]};
 
-    const STORAGE_KEY = 'antigravity_portfolio_v4';
+    const STORAGE_KEY = 'antigravity_portfolio_v5';
     const THEME_KEY = 'antigravity_theme_v1';
     const COLORS = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'];
     let svgUid = 0;
@@ -797,7 +828,7 @@
       if (s === 'SPCX') return wrap('#0B1120', `<path d="M5.5 18.2L10.8 11.9L6.4 6.2H9.3L12.3 10.1L15.1 6.8H17.7L13.5 11.7L18.4 18.2H15.5L12.1 13.5L8.2 18.2H5.5Z" fill="#E2E8F0"/><path d="M12.2 11.3C14.8 8.3 18.3 6.2 21.6 5.4C18.8 7.3 16.0 9.6 13.7 12.2Z" fill="#38BDF8"/>`);
       if (s === 'GOOG' || s === 'GOOGL') return wrap('#FFFFFF', `<rect x="0.5" y="0.5" width="23" height="23" rx="5" fill="none" stroke="#E5E7EB"/><path d="M18.6 12.2c0-.5 0-.9-.1-1.3H12v2.6h3.7c-.2.9-.7 1.6-1.4 2.1v1.7h2.3c1.3-1.2 2-3 2-5.1z" fill="#4285F4"/><path d="M12 19c1.9 0 3.4-.6 4.6-1.7l-2.3-1.7c-.6.4-1.4.7-2.3.7-1.8 0-3.3-1.2-3.8-2.8H5.8v1.8C7 17.5 9.3 19 12 19z" fill="#34A853"/><path d="M8.2 13.5c-.1-.4-.2-.9-.2-1.5s.1-1.1.2-1.5V8.7H5.8C5.3 9.7 5 10.8 5 12s.3 2.3.8 3.3l2.4-1.8z" fill="#FBBC05"/><path d="M12 7.7c1 0 1.9.4 2.6 1l2-2C15.4 5.6 13.9 5 12 5 9.3 5 7 6.5 5.8 8.7l2.4 1.8c.5-1.6 2-2.8 3.8-2.8z" fill="#EA4335"/>`);
       if (s === 'LLY') return wrap('#D52B1E', `<text x="12" y="15.3" text-anchor="middle" fill="#FFFFFF" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="9.5" letter-spacing="-0.3">Lilly</text>`);
-      if (s === 'RONB') return wrap('#13294B', `<text x="12" y="15.6" text-anchor="middle" fill="#F8FAFC" font-family="Georgia,serif" font-weight="700" font-size="13">B</text><rect x="5" y="18.2" width="14" height="1.6" rx="0.8" fill="#C8A253"/>`);
+      if (s === 'BPTRX' || s === 'BPTRX-EX' || s === 'RONB') return wrap('#13294B', `<text x="12" y="15.6" text-anchor="middle" fill="#F8FAFC" font-family="Georgia,serif" font-weight="700" font-size="13">B</text><rect x="5" y="18.2" width="14" height="1.6" rx="0.8" fill="#C8A253"/>`);
       if (s === 'TSLA') return wrap('#CC0000', `<path d="M5.5 7.4C7.7 6.7 9.9 6.5 12 6.5C14.1 6.5 16.3 6.7 18.5 7.4L17.9 8.7C16.2 8.2 14.5 8 13.1 8L12 9.4L10.9 8C9.5 8 7.8 8.2 6.1 8.7L5.5 7.4ZM10.4 9.2L12 18.8L13.6 9.2L12 10.6L10.4 9.2Z" fill="#FFFFFF"/>`);
       if (s === 'USD') return wrap('#15803D', `<text x="12" y="16.5" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="14">$</text>`);
       if (s === 'PEARL') {
@@ -816,17 +847,20 @@
       tab: 'home',
       tf: '24H',
       sort: 'val',
-      pieMode: 'holdings',
+      pieMode: 'holdings', // 'holdings' | 'lookthrough' | 'class'
       sheetRange: '24H',
-      themeMode: 'auto', // 'auto' | 'dark' | 'light'
+      themeMode: 'auto',
       pollMs: 3000,
       adjustGoogBasis: true,
+      liveBptrxEst: true,
+      seedHash: '',
       finnhubKey: '',
       livePrices: {},
       ws: { xyz: 'idle', cb: 'idle', rest: 'idle' },
       scrubIdx: null,
       pieFocusId: null,
       sheetId: null,
+      k401Mode: 'usd', // 'usd' | 'sh'
       nextPoll: Date.now() + 3000,
       lastSyncAt: 0,
       times24h: DATA.times24h.slice(),
@@ -878,7 +912,7 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
     }
 
     const fmtUsd = (v, d = 2) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -890,11 +924,42 @@
       return (h.symbol === 'GOOG' && st.adjustGoogBasis) ? (h.xyzBasis || 1) : 1;
     }
 
+    function getBptrxWeights(h) {
+      const lt = h?.lookThrough || { spcxPct: 28.7, tslaPct: 15.0, grossPct: 109.2, asOf: '11/30/2026' };
+      const grossMult = (Number(lt.grossPct) || 100) / 100;
+      const spcxNetPct = (Number(lt.spcxPct) || 0) * grossMult;
+      const tslaNetPct = (Number(lt.tslaPct) || 0) * grossMult;
+      const otherNetPct = Math.max(0, 100 - spcxNetPct - tslaNetPct);
+      return {
+        asOf: lt.asOf || '11/30/2026',
+        spcxTotPct: Number(lt.spcxPct) || 0,
+        tslaTotPct: Number(lt.tslaPct) || 0,
+        grossPct: Number(lt.grossPct) || 100,
+        levPct: Math.max(0, (Number(lt.grossPct) || 100) - 100),
+        spcxNetPct,
+        tslaNetPct,
+        otherNetPct,
+        otherTop: lt.otherTop || [],
+      };
+    }
+
     function activePrice(h) {
       if (h.type === 'cash') return 1.0;
       const lp = st.livePrices[h.symbol];
       if (lp && lp.price) {
         return lp.source === 'trade.xyz' ? lp.price * basisFactor(h) : lp.price;
+      }
+      // Optional live 24/7 Implied BPTRX NAV from live SpaceX + Tesla trade.xyz moves
+      if (h.symbol === 'BPTRX' && st.liveBptrxEst && h.lookThrough) {
+        const spcxH = st.holdings.find(x => x.symbol === 'SPCX');
+        const tslaH = st.holdings.find(x => x.symbol === 'TSLA');
+        if (spcxH && tslaH) {
+          const w = getBptrxWeights(h);
+          const spcxRet = spcxH.regPrice ? (activePrice(spcxH) - spcxH.regPrice) / spcxH.regPrice : 0;
+          const tslaRet = tslaH.regPrice ? (activePrice(tslaH) - tslaH.regPrice) / tslaH.regPrice : 0;
+          const est = h.regPrice * (1 + (w.spcxNetPct / 100) * spcxRet + (w.tslaNetPct / 100) * tslaRet);
+          if (est > 0 && isFinite(est)) return est;
+        }
       }
       if (h.xyzMark) return h.xyzMark * basisFactor(h);
       return h.regPrice;
@@ -908,18 +973,24 @@
 
     function feedTagFor(h) {
       if (h.type === 'cash') return { txt: 'Cash', live: false };
+      if (h.symbol === 'BPTRX') return st.liveBptrxEst ? { txt: '24/7 Est', live: true } : { txt: 'Daily NAV', live: false };
       const src = st.livePrices[h.symbol]?.source;
       if (src === 'trade.xyz' || h.xyzSymbol) return { txt: '24/7 xyz', live: true };
       if (src === 'coinbase' || h.coinbaseProduct) return { txt: '24/7 CB', live: true };
       if (src === 'finnhub') return { txt: 'Live', live: true };
-      return { txt: 'NYSE', live: false };
+      return { txt: 'Close', live: false };
+    }
+
+    function rawHashToken() {
+      const m = (location.hash || '').match(/p=([A-Za-z0-9_-]+)/);
+      return m ? m[1] : '';
     }
 
     function decodeHashSeed() {
       try {
-        const m = (location.hash || '').match(/p=([A-Za-z0-9_-]+)/);
-        if (!m) return null;
-        const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        const tok = rawHashToken();
+        if (!tok) return null;
+        const b64 = tok.replace(/-/g, '+').replace(/_/g, '/');
         const pad = b64 + '='.repeat((4 - b64.length % 4) % 4);
         const arr = JSON.parse(atob(pad));
         return Array.isArray(arr) ? arr : null;
@@ -982,25 +1053,28 @@
         if (tm === 'dark' || tm === 'light' || tm === 'auto') applyThemeMode(tm);
       } catch (e) {}
 
+      const tok = rawHashToken();
       const seed = decodeHashSeed();
       try {
         const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (s && Array.isArray(s.holdings) && s.holdings.length && !(seed && isPlaceholderDefault(s.holdings))) {
+        const hashChanged = Boolean(tok && s && s.seedHash && s.seedHash !== tok);
+        if (s && Array.isArray(s.holdings) && s.holdings.length && !hashChanged && !(seed && isPlaceholderDefault(s.holdings))) {
           st.holdings = s.holdings;
-          const g = st.holdings.find(x => x.symbol === 'GOOG');
-          if (g && !g._rawCandles && g.xyzBasis && g.s1d && g.s1d.length && g.s1d[g.s1d.length - 1] < 265) {
-            g.s1d = g.s1d.map(v => +(v / g.xyzBasis).toFixed(2));
-            if (g.s5d) g.s5d = g.s5d.map(v => +(v / g.xyzBasis).toFixed(2));
-            g._rawCandles = true;
-          }
+          // Ensure BPTRX lookThrough metadata exists
+          const bp = st.holdings.find(x => x.symbol === 'BPTRX');
+          const defBp = DATA.holdings.find(x => x.symbol === 'BPTRX');
+          if (bp && !bp.lookThrough && defBp) bp.lookThrough = JSON.parse(JSON.stringify(defBp.lookThrough));
           if (typeof s.adjustGoogBasis === 'boolean') st.adjustGoogBasis = s.adjustGoogBasis;
+          if (typeof s.liveBptrxEst === 'boolean') st.liveBptrxEst = s.liveBptrxEst;
           if (s.finnhubKey) st.finnhubKey = s.finnhubKey;
           if (s.pollMs) st.pollMs = s.pollMs;
+          st.seedHash = s.seedHash || tok;
           return;
         }
       } catch (e) {}
       st.holdings = seed ? applySeedArray(seed) : JSON.parse(JSON.stringify(DATA.holdings));
       st.holdings.forEach(h => { if (h.symbol === 'GOOG') h._rawCandles = true; });
+      st.seedHash = tok;
       if (seed) save();
     }
 
@@ -1009,6 +1083,8 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           holdings: st.holdings,
           adjustGoogBasis: st.adjustGoogBasis,
+          liveBptrxEst: st.liveBptrxEst,
+          seedHash: st.seedHash,
           finnhubKey: st.finnhubKey,
           pollMs: st.pollMs,
         }));
@@ -1030,6 +1106,55 @@
       const dayPnl = items.reduce((a, b) => a + b.chg24Usd, 0);
       items.forEach(x => { x.weight = total ? (x.value / total) * 100 : 0; });
       return { items, total, dayPnl };
+    }
+
+    // Compute exact Look-Through Exposure for SpaceX & Tesla across direct holdings + BPTRX (401k)
+    function computeLookThrough(items, total) {
+      const spcx = items.find(x => x.symbol === 'SPCX');
+      const tsla = items.find(x => x.symbol === 'TSLA');
+      const bptrx = items.find(x => x.symbol === 'BPTRX');
+      const w = getBptrxWeights(bptrx);
+      const bpVal = bptrx ? bptrx.value : 0;
+
+      const spcxDirect = spcx ? spcx.value : 0;
+      const spcxIndirect = bpVal * (w.spcxNetPct / 100);
+      const spcxTotal = spcxDirect + spcxIndirect;
+      const spcxPx = spcx ? spcx.price : 147.21;
+      const spcxIndirectSh = spcxPx ? spcxIndirect / spcxPx : 0;
+
+      const tslaDirect = tsla ? tsla.value : 0;
+      const tslaIndirect = bpVal * (w.tslaNetPct / 100);
+      const tslaTotal = tslaDirect + tslaIndirect;
+      const tslaPx = tsla ? tsla.price : 363.56;
+      const tslaIndirectSh = tslaPx ? tslaIndirect / tslaPx : 0;
+
+      const bpOtherVal = Math.max(0, bpVal - spcxIndirect - tslaIndirect);
+      const muskDirect = spcxDirect + tslaDirect;
+      const muskIndirect = spcxIndirect + tslaIndirect;
+      const muskTotal = spcxTotal + tslaTotal;
+
+      return {
+        bptrx, w, bpVal, bpOtherVal,
+        spcx: { direct: spcxDirect, indirect: spcxIndirect, total: spcxTotal, pct: total ? spcxTotal / total * 100 : 0, directSh: spcx?.shares || 0, indirectSh: spcxIndirectSh },
+        tsla: { direct: tslaDirect, indirect: tslaIndirect, total: tslaTotal, pct: total ? tslaTotal / total * 100 : 0, directSh: tsla?.shares || 0, indirectSh: tslaIndirectSh },
+        musk: { direct: muskDirect, indirect: muskIndirect, total: muskTotal, pct: total ? muskTotal / total * 100 : 0 },
+      };
+    }
+
+    function apply401kContribution(amount, mode) {
+      const bp = st.holdings.find(x => x.symbol === 'BPTRX');
+      if (!bp || !amount || isNaN(amount) || amount <= 0) return null;
+      const nav = activePrice(bp);
+      const addedSh = mode === 'usd' ? (amount / nav) : amount;
+      const prevSh = bp.shares;
+      if (bp.costBasis > 0) {
+        bp.costBasis = +(((prevSh * bp.costBasis) + (addedSh * nav)) / (prevSh + addedSh)).toFixed(2);
+      }
+      bp.shares = +(prevSh + addedSh).toFixed(4);
+      seriesDirty = true;
+      save();
+      renderActiveTab();
+      return { addedSh, nav, newShares: bp.shares };
     }
 
     const fmt24Date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -1211,16 +1336,18 @@
     function renderHome(flashes = null) {
       const { items, total, dayPnl } = enriched();
       const sorted = sortedItems(items);
+      const lt = computeLookThrough(items, total);
       const cash = items.filter(x => x.type === 'cash').reduce((a, b) => a + b.value, 0);
-      const live247 = items.filter(x => x.xyzSymbol || x.coinbaseProduct || x.type === 'cash').reduce((a, b) => a + b.value, 0);
+      const directLive = items.filter(x => x.xyzSymbol || x.coinbaseProduct || x.type === 'cash').reduce((a, b) => a + b.value, 0);
+      const bpLive = (lt.bptrx && st.liveBptrxEst) ? lt.musk.indirect : 0;
+      const liveCovPct = total ? ((directLive + bpLive) / total) * 100 : 0;
 
       const pnlEl = document.getElementById('mDayPnl');
       pnlEl.textContent = fmtSigned(dayPnl, 0);
       pnlEl.style.color = dayPnl >= 0 ? 'var(--up)' : 'var(--down)';
       document.getElementById('mCashVal').textContent = fmtUsd(cash, 0);
-      document.getElementById('mCovVal').textContent = `${(total ? live247 / total * 100 : 0).toFixed(1)}%`;
+      document.getElementById('mMuskVal').textContent = `${lt.musk.pct.toFixed(1)}%`;
 
-      // Desktop 4th KPI: Total Unrealized P&L if any cost basis is set, else Top 24H Mover
       const withCost = items.filter(x => x.unrealUsd != null);
       const fk = document.getElementById('mFourthK');
       const fv = document.getElementById('mFourthV');
@@ -1230,13 +1357,9 @@
         fv.textContent = fmtSigned(uSum, 0);
         fv.style.color = uSum >= 0 ? 'var(--up)' : 'var(--down)';
       } else {
-        const nonCash = items.filter(x => x.type !== 'cash');
-        const top = nonCash.sort((a, b) => Math.abs(b.chg24Pct) - Math.abs(a.chg24Pct))[0];
-        fk.textContent = 'Top 24H Mover';
-        if (top) {
-          fv.textContent = `${top.symbol} ${fmtPct(top.chg24Pct)}`;
-          fv.style.color = top.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)';
-        }
+        fk.textContent = '24/7 Live NAV';
+        fv.textContent = `${liveCovPct.toFixed(1)}%`;
+        fv.style.color = 'var(--fg)';
       }
 
       const orderKey = sorted.map(h => h.id).join('|');
@@ -1252,6 +1375,9 @@
           btn.className = 'row';
           btn.dataset.hid = h.id;
           const ft = feedTagFor(h);
+          const deskSub = h.symbol === 'BPTRX'
+            ? `Baron Partners (401k · ${(getBptrxWeights(h).spcxNetPct + getBptrxWeights(h).tslaNetPct).toFixed(1)}% SPCX/TSLA)`
+            : h.name;
           btn.innerHTML = `
             <div class="row-l">
               ${getLogoSvg(h.symbol, 32)}
@@ -1261,7 +1387,7 @@
                   <span class="wt mono num mob-sub-only" data-f="mwt"></span>
                 </div>
                 <div class="sub-line trunc mob-sub-only" data-f="msub"></div>
-                <div class="sub-line trunc desk-only">${h.name}</div>
+                <div class="sub-line trunc desk-only">${deskSub}</div>
               </div>
             </div>
             <div class="desk-only desk-cell mono num">
@@ -1352,7 +1478,7 @@
       document.getElementById('mSheetBackdrop').classList.remove('open');
     }
     function updateSheetContent(id, resetInputs = false) {
-      const { items } = enriched();
+      const { items, total } = enriched();
       const h = items.find(x => x.id === id);
       if (!h) { closeSheet(); return; }
       const ft = feedTagFor(h);
@@ -1365,8 +1491,13 @@
         </div>`;
       document.getElementById('shPrice').textContent = fmtPx(h.price, h.type);
       const chgEl = document.getElementById('shChg');
-      chgEl.textContent = h.type === 'cash' ? 'Fixed $1.00 peg' : `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) past 24h`;
-      chgEl.style.color = h.type === 'cash' ? 'var(--muted)' : (h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)');
+      if (h.symbol === 'BPTRX' && st.liveBptrxEst) {
+        chgEl.textContent = `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) · Official NAV ${fmtPx(h.regPrice, 'fund')}`;
+        chgEl.style.color = h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)';
+      } else {
+        chgEl.textContent = h.type === 'cash' ? 'Fixed $1.00 peg' : `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) past 24h`;
+        chgEl.style.color = h.type === 'cash' ? 'var(--muted)' : (h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)');
+      }
 
       const unrealBlock = h.unrealUsd != null
         ? `<div class="sheet-stat"><div class="stat-k">Unrealized P&amp;L</div><div class="stat-v mono num" style="color:${h.unrealUsd >= 0 ? 'var(--up)' : 'var(--down)'}">${fmtSigned(h.unrealUsd, 0)} (${fmtPct(h.unrealPct)})</div></div>`
@@ -1377,6 +1508,70 @@
         <div class="sheet-stat"><div class="stat-k">Portfolio Share</div><div class="stat-v mono num">${h.weight.toFixed(2)}%</div></div>
         <div class="sheet-stat"><div class="stat-k">${h.type === 'cash' ? 'Balance' : 'Shares / Tokens'}</div><div class="stat-v mono num">${h.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div></div>
         ${unrealBlock}`;
+
+      // BPTRX Inspector Extras: Look-Through Slice + Instant 401(k) Contribution Adder
+      const extra = document.getElementById('shBptrxExtra');
+      if (h.symbol === 'BPTRX') {
+        const lt = computeLookThrough(items, total);
+        extra.style.display = 'flex';
+        if (resetInputs || !extra.dataset.ready) {
+          extra.dataset.ready = '1';
+          extra.innerHTML = `
+            <div class="k401-box">
+              <div class="flex-between">
+                <span class="mono" style="font-size:11.5px;font-weight:700">+ Add 401(k) Contribution</span>
+                <div class="pill-row mono">
+                  <button type="button" data-kmode="usd" class="pill" data-active="${st.k401Mode === 'usd'}">+$ USD</button>
+                  <button type="button" data-kmode="sh" class="pill" data-active="${st.k401Mode === 'sh'}">+Shares</button>
+                </div>
+              </div>
+              <div class="k401-row">
+                <input id="shK401Inp" class="inp mono num" type="number" inputmode="decimal" step="any" min="0" placeholder="${st.k401Mode === 'usd' ? 'e.g. 950 ($)' : 'e.g. 3.42 sh'}" style="flex:1;padding:8px 10px" />
+                <button type="button" id="shK401Add" class="btn-primary" style="width:auto;padding:9px 14px;font-size:13px">+ Add</button>
+              </div>
+              <div id="shK401Prev" class="mono muted" style="font-size:11px">Converts at current BPTRX NAV (${fmtPx(h.price, 'fund')}) and adds to ${h.shares.toFixed(2)} sh</div>
+            </div>
+            <div class="card card-pad gap-col" style="background:var(--bg);font-size:12px" id="shBpLtBox"></div>`;
+
+          extra.querySelectorAll('[data-kmode]').forEach(b => {
+            b.onclick = () => {
+              st.k401Mode = b.dataset.kmode;
+              extra.dataset.ready = '';
+              updateSheetContent(h.id, false);
+            };
+          });
+          const kInp = document.getElementById('shK401Inp');
+          const kPrev = document.getElementById('shK401Prev');
+          kInp.oninput = () => {
+            const v = parseFloat(kInp.value);
+            const nav = activePrice(h);
+            if (!v || v <= 0) { kPrev.textContent = `Converts at current BPTRX NAV (${fmtPx(nav, 'fund')})`; return; }
+            const addSh = st.k401Mode === 'usd' ? v / nav : v;
+            const addUsd = st.k401Mode === 'usd' ? v : v * nav;
+            kPrev.textContent = `+${addSh.toFixed(4)} sh (${fmtUsd(addUsd, 2)}) → New total: ${(h.shares + addSh).toFixed(4)} sh`;
+          };
+          document.getElementById('shK401Add').onclick = () => {
+            const v = parseFloat(kInp.value);
+            const res = apply401kContribution(v, st.k401Mode);
+            if (res) {
+              kInp.value = '';
+              document.getElementById('shQuickQty').value = res.newShares;
+              showToast(`Added +${res.addedSh.toFixed(4)} sh to BPTRX (401k)`);
+            }
+          };
+        }
+        const ltBox = document.getElementById('shBpLtBox');
+        if (ltBox) {
+          ltBox.innerHTML = `
+            <div class="flex-between"><span class="eyebrow mono">BPTRX Look-Through (${lt.w.asOf})</span><span class="mono muted" style="font-size:10.5px">${lt.w.grossPct.toFixed(1)}% gross (${lt.w.levPct.toFixed(1)}% lev)</span></div>
+            <div class="flex-between"><span>SpaceX (${lt.w.spcxNetPct.toFixed(1)}% NAV)</span><span class="mono num" style="font-weight:700">${fmtUsd(lt.spcx.indirect, 0)} (~${lt.spcx.indirectSh.toFixed(1)} sh)</span></div>
+            <div class="flex-between"><span>Tesla (${lt.w.tslaNetPct.toFixed(1)}% NAV)</span><span class="mono num" style="font-weight:700">${fmtUsd(lt.tsla.indirect, 0)} (~${lt.tsla.indirectSh.toFixed(1)} sh)</span></div>
+            <div class="flex-between"><span class="muted">Other 22 holdings net of lev (${lt.w.otherNetPct.toFixed(1)}%)</span><span class="mono num muted">${fmtUsd(lt.bpOtherVal, 0)}</span></div>`;
+        }
+      } else {
+        extra.style.display = 'none';
+        extra.dataset.ready = '';
+      }
 
       const qInp = document.getElementById('shQuickQty');
       const cInp = document.getElementById('shQuickCost');
@@ -1413,8 +1608,8 @@
         let sctx;
         try { sctx = scv.getContext('2d', { colorSpace: 'display-p3' }) || scv.getContext('2d'); } catch (e) { sctx = scv.getContext('2d'); }
         sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const srcArr = st.sheetRange === '7D' ? h.s5d : h.s1d;
-        const pts = h.type === 'cash' ? [1, 1] : (srcArr && srcArr.length ? srcArr.map((_, i) => i === srcArr.length - 1 ? h.price : histPrice(h, srcArr, i)) : [h.price, h.price]);
+        const srcArr = st.sheetRange === '1Y' ? h.s1y : (st.sheetRange === '7D' ? h.s5d : h.s1d);
+        const pts = h.type === 'cash' ? [1, 1] : (srcArr && srcArr.length ? srcArr.map((_, i) => i === srcArr.length - 1 ? h.price : (st.sheetRange === '1Y' ? srcArr[i] : histPrice(h, srcArr, i))) : [h.price, h.price]);
         const col = h.type === 'cash' ? theme.muted : (pts[pts.length - 1] >= pts[0] ? theme.up : theme.down);
         let mn = Math.min(...pts), mx = Math.max(...pts);
         const sp = (mx - mn) || (mn * 0.01) || 1;
@@ -1456,13 +1651,146 @@
       });
     }
 
+    function renderLookThroughCard(items, total) {
+      const card = document.getElementById('mLookThroughCard');
+      const lt = computeLookThrough(items, total);
+      if (!lt.bptrx || lt.bpVal <= 0) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'flex';
+      const spcxDirectPctOfTotal = total ? (lt.spcx.direct / total) * 100 : 0;
+      const spcxIndPctOfTotal = total ? (lt.spcx.indirect / total) * 100 : 0;
+      const tslaDirectPctOfTotal = total ? (lt.tsla.direct / total) * 100 : 0;
+      const tslaIndPctOfTotal = total ? (lt.tsla.indirect / total) * 100 : 0;
+      const spcxDirectShare = lt.spcx.total ? (lt.spcx.direct / lt.spcx.total) * 100 : 100;
+      const tslaDirectShare = lt.tsla.total ? (lt.tsla.direct / lt.tsla.total) * 100 : 100;
+
+      // Preserve open state of the weight editor across 3s live ticks
+      const wasOpen = Boolean(card.querySelector('details')?.open);
+      const activeEl = document.activeElement;
+      const editingWeights = activeEl && card.contains(activeEl) && activeEl.tagName === 'INPUT';
+      if (editingWeights) return;
+
+      card.innerHTML = `
+        <div class="lt-headline">
+          <div>
+            <div class="eyebrow mono">True SpaceX + Tesla Look-Through</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">Unpacks BPTRX (${fmtUsd(lt.bpVal, 0)}) · Baron ${lt.w.asOf}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="mono num" style="font-size:17px;font-weight:700">${lt.musk.pct.toFixed(1)}%</div>
+            <div class="mono num muted" style="font-size:11.5px">${fmtUsd(lt.musk.total, 0)}</div>
+          </div>
+        </div>
+
+        <div class="lt-row">
+          <div class="flex-between">
+            <div class="flex-row">${getLogoSvg('SPCX', 22)}<span class="mono" style="font-weight:700;font-size:13px">SpaceX</span><span class="lt-tag mono">+${spcxIndPctOfTotal.toFixed(2)}% via BPTRX</span></div>
+            <div class="mono num" style="font-weight:700;font-size:13px">${fmtUsd(lt.spcx.total, 0)} <span class="muted">(${lt.spcx.pct.toFixed(1)}%)</span></div>
+          </div>
+          <div class="lt-bar">
+            <div style="width:${spcxDirectShare.toFixed(1)}%;background:var(--c1)"></div>
+            <div style="width:${(100 - spcxDirectShare).toFixed(1)}%;background:var(--c4)"></div>
+          </div>
+          <div class="lt-meta mono num">
+            <span>Direct: ${fmtUsd(lt.spcx.direct, 0)} (${lt.spcx.directSh.toLocaleString('en-US',{maximumFractionDigits:1})} sh)</span>
+            <span>BPTRX: +${fmtUsd(lt.spcx.indirect, 0)} (~${lt.spcx.indirectSh.toFixed(1)} sh)</span>
+          </div>
+        </div>
+
+        <div class="lt-row">
+          <div class="flex-between">
+            <div class="flex-row">${getLogoSvg('TSLA', 22)}<span class="mono" style="font-weight:700;font-size:13px">Tesla</span><span class="lt-tag mono">+${tslaIndPctOfTotal.toFixed(2)}% via BPTRX</span></div>
+            <div class="mono num" style="font-weight:700;font-size:13px">${fmtUsd(lt.tsla.total, 0)} <span class="muted">(${lt.tsla.pct.toFixed(1)}%)</span></div>
+          </div>
+          <div class="lt-bar">
+            <div style="width:${tslaDirectShare.toFixed(1)}%;background:var(--c5)"></div>
+            <div style="width:${(100 - tslaDirectShare).toFixed(1)}%;background:var(--c4)"></div>
+          </div>
+          <div class="lt-meta mono num">
+            <span>Direct: ${fmtUsd(lt.tsla.direct, 0)} (${lt.tsla.directSh.toLocaleString('en-US',{maximumFractionDigits:1})} sh)</span>
+            <span>BPTRX: +${fmtUsd(lt.tsla.indirect, 0)} (~${lt.tsla.indirectSh.toFixed(1)} sh)</span>
+          </div>
+        </div>
+
+        <div class="flex-between" style="font-size:12px">
+          <span class="muted">BPTRX Ex-SpaceX/Tesla (${lt.w.otherNetPct.toFixed(1)}% NAV net of ${lt.w.levPct.toFixed(1)}% lev)</span>
+          <span class="mono num" style="font-weight:600">${fmtUsd(lt.bpOtherVal, 0)}</span>
+        </div>
+
+        <details class="lt-details" ${wasOpen ? 'open' : ''}>
+          <summary class="mono"><span>BPTRX Fund Weights (${lt.w.asOf})</span><span>Edit ▾</span></summary>
+          <div class="gap-col" style="margin-top:10px">
+            <div class="muted" style="font-size:11px;line-height:1.45">
+              Baron Partners reports SpaceX <b>${lt.w.spcxTotPct}%</b> &amp; Tesla <b>${lt.w.tslaTotPct}%</b> of Total Investments at <b>${lt.w.grossPct}%</b> Long Equity (<b>${lt.w.levPct.toFixed(1)}%</b> leverage) → <b>${lt.w.spcxNetPct.toFixed(2)}%</b> SpaceX &amp; <b>${lt.w.tslaNetPct.toFixed(2)}%</b> Tesla of Net Assets. Top other holdings: ${lt.w.otherTop.slice(0,5).join(', ')}.
+            </div>
+            <div class="grid-3">
+              <label>
+                <span class="field-lbl mono">SPCX %</span>
+                <input id="ltSpcxInp" class="inp mono num" type="number" step="0.1" min="0" max="100" value="${lt.w.spcxTotPct}" style="padding:6px 8px" />
+              </label>
+              <label>
+                <span class="field-lbl mono">TSLA %</span>
+                <input id="ltTslaInp" class="inp mono num" type="number" step="0.1" min="0" max="100" value="${lt.w.tslaTotPct}" style="padding:6px 8px" />
+              </label>
+              <label>
+                <span class="field-lbl mono">Gross %</span>
+                <input id="ltGrossInp" class="inp mono num" type="number" step="0.1" min="100" max="150" value="${lt.w.grossPct}" style="padding:6px 8px" />
+              </label>
+            </div>
+          </div>
+        </details>`;
+
+      const bindLt = (id, key) => {
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        inp.onchange = (e) => {
+          const bp = st.holdings.find(x => x.symbol === 'BPTRX');
+          const v = parseFloat(e.target.value);
+          if (bp && bp.lookThrough && !isNaN(v) && v >= 0) {
+            bp.lookThrough[key] = v;
+            bp.lookThrough.asOf = 'Custom';
+            seriesDirty = true;
+            save();
+            renderActiveTab();
+            showToast('Updated BPTRX look-through weights');
+          }
+        };
+      };
+      bindLt('ltSpcxInp', 'spcxPct');
+      bindLt('ltTslaInp', 'tslaPct');
+      bindLt('ltGrossInp', 'grossPct');
+    }
+
     function renderPie() {
       const { items, total } = enriched();
+      const lt = computeLookThrough(items, total);
       let slices;
-      if (st.pieMode === 'class') {
+
+      if (st.pieMode === 'lookthrough') {
+        document.getElementById('mPieEyebrow').textContent = 'True Look-Through Share';
+        const merged = [];
+        items.forEach(h => {
+          if (h.symbol === 'SPCX') {
+            merged.push({ ...h, name: `SpaceX (Direct + BPTRX)`, value: lt.spcx.total, weight: total ? lt.spcx.total / total * 100 : 0, subNote: `+${fmtUsd(lt.spcx.indirect, 0)} via BPTRX` });
+          } else if (h.symbol === 'TSLA') {
+            merged.push({ ...h, name: `Tesla (Direct + BPTRX)`, value: lt.tsla.total, weight: total ? lt.tsla.total / total * 100 : 0, subNote: `+${fmtUsd(lt.tsla.indirect, 0)} via BPTRX` });
+          } else if (h.symbol === 'BPTRX') {
+            if (lt.bpOtherVal > 0) {
+              merged.push({ ...h, id: 'bptrx_ex', symbol: 'BPTRX-EX', name: 'BPTRX Other (MSCI, SHOP, SPOT…)', value: lt.bpOtherVal, weight: total ? lt.bpOtherVal / total * 100 : 0 });
+            }
+          } else {
+            merged.push(h);
+          }
+        });
+        slices = merged.sort((a, b) => b.value - a.value);
+      } else if (st.pieMode === 'class') {
+        document.getElementById('mPieEyebrow').textContent = 'Asset Class Share';
         const defs = [
           { id: 'cls_stock', symbol: 'Stocks', name: 'Individual Equities', col: '--c1', k: 'stock' },
-          { id: 'cls_etf', symbol: 'ETFs', name: 'Exchange-Traded Funds', col: '--c4', k: 'etf' },
+          { id: 'cls_fund', symbol: '401k Fund', name: 'Baron Partners (BPTRX)', col: '--c4', k: 'fund' },
+          { id: 'cls_etf', symbol: 'ETFs', name: 'Exchange-Traded Funds', col: '--c2', k: 'etf' },
           { id: 'cls_cash', symbol: 'Cash', name: 'US Dollar Reserve', col: '--c6', k: 'cash' },
           { id: 'cls_crypto', symbol: 'Crypto', name: 'Digital Assets', col: '--c7', k: 'crypto' },
         ];
@@ -1471,6 +1799,7 @@
           return { ...d, value: v, weight: total ? (v / total) * 100 : 0, isClass: true };
         }).filter(s => s.value > 0).sort((a, b) => b.value - a.value);
       } else {
+        document.getElementById('mPieEyebrow').textContent = 'Direct Holdings Share';
         slices = items.slice().sort((a, b) => b.value - a.value);
       }
 
@@ -1506,14 +1835,16 @@
       const focus = st.pieFocusId ? slices.find(x => x.id === st.pieFocusId) : null;
       document.getElementById('mPieFocus').textContent = focus ? `${focus.symbol} · ${fmtUsd(focus.value, 0)} (${focus.weight.toFixed(1)}%)` : `Total · ${fmtUsd(total, 0)}`;
 
+      renderLookThroughCard(items, total);
+
       document.getElementById('mPieKey').innerHTML = slices.map(h => `
         <div data-pf="${h.id}" class="key-row ${st.pieFocusId === h.id ? 'active' : ''}">
           <div class="row-l">
             <span class="swatch" style="background:var(${h.col})"></span>
             ${h.isClass ? '' : getLogoSvg(h.symbol, 24)}
             <div style="min-width:0">
-              <div class="mono" style="font-weight:700;font-size:13px">${h.symbol}</div>
-              <div class="muted trunc" style="font-size:11.5px">${h.name}</div>
+              <div class="mono" style="font-weight:700;font-size:13px">${h.symbol === 'BPTRX-EX' ? 'BPTRX (Ex-SPCX/TSLA)' : h.symbol}</div>
+              <div class="muted trunc" style="font-size:11.5px">${h.subNote || h.name}</div>
             </div>
           </div>
           <div class="flex-row mono num" style="font-size:12.5px;flex-shrink:0">
@@ -1532,7 +1863,8 @@
 
       const classes = [
         { k: 'stock', l: 'Stocks', c: '--c1' },
-        { k: 'etf', l: 'ETFs', c: '--c4' },
+        { k: 'fund', l: '401k Fund', c: '--c4' },
+        { k: 'etf', l: 'ETFs', c: '--c2' },
         { k: 'cash', l: 'Cash', c: '--c6' },
         { k: 'crypto', l: 'Crypto', c: '--c7' },
       ].map(c => ({ ...c, v: items.filter(x => x.type === c.k).reduce((s, x) => s + x.value, 0) })).filter(c => c.v > 0);
@@ -1559,6 +1891,21 @@
               <button data-mdel="${h.id}" class="mono btn-danger" style="font-size:11.5px;margin-top:2px">Remove</button>
             </div>
           </div>
+          ${h.symbol === 'BPTRX' ? `
+          <div class="k401-box">
+            <div class="flex-between">
+              <span class="mono" style="font-size:11px;font-weight:700">+ 401(k) Contribution</span>
+              <span class="mono muted" style="font-size:10.5px">Adds to ${h.shares.toFixed(2)} sh</span>
+            </div>
+            <div class="k401-row">
+              <input id="edK401Inp" class="inp mono num" type="number" inputmode="decimal" step="any" min="0" placeholder="$ contributed (or sh)" style="flex:1;padding:7px 9px" />
+              <select id="edK401Mode" class="sel mono" style="width:auto;padding:7px 8px;font-size:12.5px">
+                <option value="usd">+$</option>
+                <option value="sh">+sh</option>
+              </select>
+              <button type="button" id="edK401Add" class="btn-primary" style="width:auto;padding:8px 12px;font-size:12.5px">Add</button>
+            </div>
+          </div>` : ''}
           <div class="grid-2">
             <label>
               <span class="field-lbl mono">${h.type === 'cash' ? 'Amount ($)' : 'Shares / Qty'}</span>
@@ -1570,6 +1917,19 @@
             </label>
           </div>
         </div>`).join('');
+
+      const edAdd = document.getElementById('edK401Add');
+      if (edAdd) {
+        edAdd.onclick = () => {
+          const v = parseFloat(document.getElementById('edK401Inp').value);
+          const mode = document.getElementById('edK401Mode').value;
+          const res = apply401kContribution(v, mode);
+          if (res) {
+            renderEditTab();
+            showToast(`Added +${res.addedSh.toFixed(4)} sh to BPTRX (401k)`);
+          }
+        };
+      }
 
       document.querySelectorAll('[data-mqty]').forEach(inp => {
         inp.oninput = (e) => {
@@ -1602,6 +1962,7 @@
     function renderFeedsTab() {
       document.getElementById('mPollSel').value = String(st.pollMs);
       document.getElementById('mBasisToggle').checked = st.adjustGoogBasis;
+      document.getElementById('mBptrxEstToggle').checked = st.liveBptrxEst;
       document.getElementById('mFhKey').value = st.finnhubKey || '';
       const xyzLive = st.ws.xyz === 'live' || st.ws.rest === 'live';
       const cbLive = st.ws.cb === 'live' || st.ws.rest === 'live';
@@ -1818,7 +2179,7 @@
         ));
         st.holdings.forEach(h => {
           if (h.type !== 'cash' && !h.xyzSymbol && !h.coinbaseProduct && (!h[field] || h[field].length !== newTs.length)) {
-            h[field] = newTs.map(() => activePrice(h));
+            h[field] = newTs.map(() => h.regPrice);
           }
         });
         seriesDirty = true;
@@ -1986,7 +2347,6 @@
     document.getElementById('shClose').onclick = closeSheet;
     document.getElementById('mSheetBackdrop').onclick = (e) => { if (e.target.id === 'mSheetBackdrop') closeSheet(); };
 
-    // Keyboard shortcuts for Desktop Web App
     document.addEventListener('keydown', (e) => {
       const tag = (e.target?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1998,7 +2358,6 @@
       else if (e.key.toLowerCase() === 't') cycleTheme();
     });
 
-    // 120Hz RAF-throttled scrubbing (touch + desktop mouse)
     const cv = document.getElementById('mChart');
     const handleScrub = (clientX) => {
       const sc = ensureSeries();
@@ -2047,6 +2406,7 @@
 
     document.getElementById('mPollSel').onchange = (e) => { st.pollMs = parseInt(e.target.value, 10) || 3000; save(); startEngine(); };
     document.getElementById('mBasisToggle').onchange = (e) => { st.adjustGoogBasis = e.target.checked; seriesDirty = true; save(); renderActiveTab(); };
+    document.getElementById('mBptrxEstToggle').onchange = (e) => { st.liveBptrxEst = e.target.checked; seriesDirty = true; save(); renderActiveTab(); };
     document.getElementById('mSaveFh').onclick = () => { st.finnhubKey = document.getElementById('mFhKey').value.trim(); save(); pollOnce(true); showToast('Finnhub key saved'); };
     document.getElementById('mExportBtn').onclick = () => {
       const a = document.createElement('a');
