@@ -1,9 +1,10 @@
-const CACHE_NAME = 'portfolio-247-v4';
+const CACHE_NAME = 'portfolio-247-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './apple-touch-icon.png',
+  './icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -26,10 +27,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Always bypass cache for live market APIs
   if (url.origin !== self.location.origin) return;
 
-  // Stale-while-revalidate for same-origin PWA shell
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(req)
