@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Portfolio" />
-  <title>Portfolio — Live Tracker</title>
+  <meta name="apple-mobile-web-app-title" content="Port" />
+  <title>Port</title>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -118,7 +118,7 @@
     }
     .hdr-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .hdr-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .brand { display: none; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; letter-spacing: -0.02em; margin-right: 6px; }
+    .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 15.5px; letter-spacing: -0.025em; margin-right: 2px; flex-shrink: 0; }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
     .dot.live { background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 24%, transparent); }
     .feed-lbl { font-size: 12px; color: var(--muted); }
@@ -489,7 +489,7 @@
               <polyline points="4 17 8 14 11 15.5 15 10 17.5 11.5 20.5 6.5" fill="none" stroke="#00D64A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
               <circle cx="20.5" cy="6.5" r="2.1" fill="#50FF80"/>
             </svg>
-            <span>Portfolio</span>
+            <span>Port</span>
           </div>
           <span id="mDot" class="dot"></span>
           <span id="mFeedLabel" class="feed-lbl mono trunc">Connecting…</span>
@@ -826,26 +826,144 @@
     const COLORS = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'];
     let svgUid = 0;
 
-    function getLogoSvg(sym, size = 28) {
+    function getLogoSpec(sym) {
       const s = String(sym || '').toUpperCase();
-      const wrap = (bg, inner) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" class="logo-svg" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="${bg}"/>${inner}</svg>`;
-      if (s === 'SPCX') return wrap('#0B1120', `<path d="M5.5 18.2L10.8 11.9L6.4 6.2H9.3L12.3 10.1L15.1 6.8H17.7L13.5 11.7L18.4 18.2H15.5L12.1 13.5L8.2 18.2H5.5Z" fill="#E2E8F0"/><path d="M12.2 11.3C14.8 8.3 18.3 6.2 21.6 5.4C18.8 7.3 16.0 9.6 13.7 12.2Z" fill="#38BDF8"/>`);
-      if (s === 'GOOG' || s === 'GOOGL') return wrap('#FFFFFF', `<rect x="0.5" y="0.5" width="23" height="23" rx="5" fill="none" stroke="#E5E7EB"/><path d="M18.6 12.2c0-.5 0-.9-.1-1.3H12v2.6h3.7c-.2.9-.7 1.6-1.4 2.1v1.7h2.3c1.3-1.2 2-3 2-5.1z" fill="#4285F4"/><path d="M12 19c1.9 0 3.4-.6 4.6-1.7l-2.3-1.7c-.6.4-1.4.7-2.3.7-1.8 0-3.3-1.2-3.8-2.8H5.8v1.8C7 17.5 9.3 19 12 19z" fill="#34A853"/><path d="M8.2 13.5c-.1-.4-.2-.9-.2-1.5s.1-1.1.2-1.5V8.7H5.8C5.3 9.7 5 10.8 5 12s.3 2.3.8 3.3l2.4-1.8z" fill="#FBBC05"/><path d="M12 7.7c1 0 1.9.4 2.6 1l2-2C15.4 5.6 13.9 5 12 5 9.3 5 7 6.5 5.8 8.7l2.4 1.8c.5-1.6 2-2.8 3.8-2.8z" fill="#EA4335"/>`);
-      if (s === 'LLY') return wrap('#D52B1E', `<text x="12" y="15.3" text-anchor="middle" fill="#FFFFFF" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="9.5" letter-spacing="-0.3">Lilly</text>`);
-      if (s === 'BPTRX' || s === 'BPTRX-EX' || s === 'RONB') return wrap('#13294B', `<text x="12" y="15.6" text-anchor="middle" fill="#F8FAFC" font-family="Georgia,serif" font-weight="700" font-size="13">B</text><rect x="5" y="18.2" width="14" height="1.6" rx="0.8" fill="#C8A253"/>`);
-      if (s === 'TSLA') return wrap('#CC0000', `<path d="M5.5 7.4C7.7 6.7 9.9 6.5 12 6.5C14.1 6.5 16.3 6.7 18.5 7.4L17.9 8.7C16.2 8.2 14.5 8 13.1 8L12 9.4L10.9 8C9.5 8 7.8 8.2 6.1 8.7L5.5 7.4ZM10.4 9.2L12 18.8L13.6 9.2L12 10.6L10.4 9.2Z" fill="#FFFFFF"/>`);
-      if (s === 'USD') return wrap('#15803D', `<text x="12" y="16.5" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="14">$</text>`);
+      if (s === 'SPCX') {
+        return {
+          bg: '#05070A',
+          rim: '#263040',
+          inner: `
+            <path d="M4.6 7.0H8.2L16.3 17.6H12.7Z" fill="#E2E8F0"/>
+            <path d="M4.6 17.6C8.4 12.6 13.7 8.4 21.8 5.2C16.1 8.8 11.7 13.0 8.3 17.6Z" fill="#FFFFFF"/>
+            <path d="M13.6 9.8C16.2 7.8 19.0 6.3 21.8 5.2C19.2 7.0 16.5 8.8 14.3 10.6Z" fill="#7DD3FC" opacity="0.85"/>`
+        };
+      }
+      if (s === 'GOOG' || s === 'GOOGL') {
+        return {
+          bg: '#FFFFFF',
+          rim: '#E2E8F0',
+          inner: `
+            <path d="M19.3 12.2c0-.54-.05-1.06-.14-1.56H12v2.96h4.1c-.18.95-.72 1.76-1.52 2.3v1.91h2.46c1.44-1.33 2.26-3.28 2.26-5.61z" fill="#4285F4"/>
+            <path d="M12 19.6c2.05 0 3.77-.68 5.03-1.84l-2.46-1.91c-.68.46-1.55.73-2.57.73-1.98 0-3.65-1.33-4.25-3.13H5.21v1.97C6.46 17.9 9.03 19.6 12 19.6z" fill="#34A853"/>
+            <path d="M7.75 13.45c-.15-.46-.24-.95-.24-1.45s.09-.99.24-1.45V8.58H5.21A7.58 7.58 0 0 0 4.4 12c0 1.23.29 2.39.81 3.42l2.54-1.97z" fill="#FBBC05"/>
+            <path d="M12 7.42c1.12 0 2.12.38 2.91 1.14l2.18-2.18C15.77 5.15 14.05 4.4 12 4.4 9.03 4.4 6.46 6.1 5.21 8.58l2.54 1.97c.6-1.8 2.27-3.13 4.25-3.13z" fill="#EA4335"/>`
+        };
+      }
+      if (s === 'LLY') {
+        return {
+          bg: '#D52B1E',
+          rim: '#B91C1C',
+          inner: `
+            <path d="M3.2 15.2C4.5 14.2 6.0 11.4 6.6 9.0C6.9 7.8 6.4 7.4 5.8 8.0C4.9 9.0 4.3 12.1 4.6 14.4C4.8 15.6 5.9 15.9 7.2 14.9C7.8 14.4 8.3 13.4 8.6 12.4C8.4 13.8 8.7 15.1 9.6 15.0C10.5 14.9 11.7 12.6 12.3 9.7C12.6 8.3 12.1 7.8 11.6 8.5C10.9 9.5 10.6 13.1 11.2 14.6C11.7 15.5 12.9 14.6 13.7 12.4C14.3 10.7 14.8 8.9 14.5 8.1C14.2 7.6 13.6 8.3 13.3 10.0C13.0 11.9 13.2 14.4 14.1 14.9C14.8 15.3 15.6 14.3 16.2 12.7C16.1 13.9 16.4 14.8 17.2 14.7C18.0 14.6 18.8 13.4 19.3 12.1C18.8 14.8 17.6 17.6 15.5 18.4C14.6 18.7 14.2 18.0 14.9 17.2C16.1 15.9 18.3 14.7 20.5 13.9" fill="none" stroke="#FFFFFF" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="8.9" cy="9.9" r="0.85" fill="#FFFFFF"/>`
+        };
+      }
+      if (s === 'BPTRX' || s === 'BPTRX-EX' || s === 'RONB') {
+        return {
+          bg: '#0D2240',
+          rim: '#26426B',
+          inner: `
+            <rect x="2.2" y="2.2" width="19.6" height="19.6" rx="4" fill="none" stroke="#C5A059" stroke-width="0.7" opacity="0.55"/>
+            <text x="12" y="15.3" text-anchor="middle" fill="#F8FAFC" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="13.2">B</text>
+            <rect x="5.5" y="17.8" width="13" height="1.5" rx="0.75" fill="#D4AF64"/>`
+        };
+      }
+      if (s === 'TSLA') {
+        return {
+          bg: '#E31937',
+          rim: '#B91C1C',
+          inner: `
+            <path d="M4.4 6.9C6.8 5.8 9.4 5.3 12 5.3C14.6 5.3 17.2 5.8 19.6 6.9L19.0 7.9C16.8 6.9 14.4 6.5 12 6.5C9.6 6.5 7.2 6.9 5.0 7.9Z" fill="#FFFFFF"/>
+            <path d="M5.5 8.7C7.5 8.0 9.4 7.7 10.6 7.8L12 9.6L13.4 7.8C14.6 7.7 16.5 8.0 18.5 8.7L17.4 10.3C16.2 9.8 15.1 9.5 14.0 9.5L12 19.6L10.0 9.5C8.9 9.5 7.8 9.8 6.6 10.3Z" fill="#FFFFFF"/>`
+        };
+      }
+      if (s === 'USD') {
+        return {
+          bg: '#15803D',
+          rim: '#166534',
+          inner: `
+            <circle cx="12" cy="12" r="8.6" fill="none" stroke="#86EFAC" stroke-width="0.9" opacity="0.45"/>
+            <text x="12" y="16.4" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-weight="800" font-size="13.5">$</text>`
+        };
+      }
       if (s === 'PEARL') {
         const gid = 'pg' + (++svgUid);
-        return wrap('#0F172A', `<defs><radialGradient id="${gid}" cx="38%" cy="34%" r="65%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="#CBD5E1"/><stop offset="100%" stop-color="#64748B"/></radialGradient></defs><circle cx="12" cy="12" r="5.6" fill="url(#${gid})"/><ellipse cx="12" cy="12" rx="9.2" ry="3.3" fill="none" stroke="#94A3B8" stroke-width="1" transform="rotate(-24 12 12)"/>`);
+        return {
+          bg: '#0B1120',
+          rim: '#334155',
+          inner: `
+            <defs>
+              <radialGradient id="${gid}" cx="35%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="32%" stop-color="#F1F5F9"/>
+                <stop offset="68%" stop-color="#CBD5E1"/>
+                <stop offset="100%" stop-color="#64748B"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="12" cy="12" rx="9.3" ry="3.4" fill="none" stroke="#94A3B8" stroke-width="1.05" opacity="0.75" transform="rotate(-24 12 12)"/>
+            <circle cx="12" cy="12" r="5.7" fill="url(#${gid})"/>
+            <circle cx="9.8" cy="9.6" r="1.3" fill="#FFFFFF" opacity="0.9"/>`
+        };
       }
-      if (s === 'NVDA') return wrap('#76B900', `<path d="M5 12c2.2-3.2 5-4.6 8-4.6 2.8 0 5.1 1.5 6.3 4.1-1.3 2.7-3.8 4.4-6.8 4.4-2.8 0-5.4-1.3-7.5-3.9z" fill="#FFFFFF"/>`);
-      if (s === 'AAPL') return wrap('#18181B', `<path d="M14.7 12.6c0-1.5 1.2-2.2 1.3-2.3-.7-1-1.8-1.2-2.2-1.2-.9-.1-1.8.6-2.3.6s-1.2-.5-2-.5c-1 0-2 .6-2.5 1.5-1.1 1.9-.3 4.6.8 6.1.5.7 1.1 1.6 2 1.5.8 0 1.1-.5 2-.5s1.2.5 2 .5c.8 0 1.4-.7 1.9-1.5.6-.9.9-1.7.9-1.8 0 0-1.9-.7-1.9-2.4z" fill="#FFFFFF"/>`);
-      if (s === 'BTC') return wrap('#F7931A', `<text x="12" y="16.5" text-anchor="middle" fill="#FFFFFF" font-family="system-ui,sans-serif" font-weight="700" font-size="14">₿</text>`);
-      if (s === 'ETH') return wrap('#627EEA', `<polygon points="12,4.5 7.5,12.2 12,14.8 16.5,12.2" fill="#FFFFFF"/><polygon points="12,15.8 7.5,13.2 12,19.5 16.5,13.2" fill="#E0E7FF"/>`);
-      return wrap('#334155', `<text x="12" y="15.5" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace,monospace" font-weight="700" font-size="9.5">${s.slice(0,3)}</text>`);
+      if (s === 'NVDA') {
+        return {
+          bg: '#76B900',
+          rim: '#5A8E00',
+          inner: `
+            <path d="M4.2 12.1C6.5 8.5 9.8 6.8 13.4 7.0C16.6 7.2 18.8 9.1 19.9 11.7C18.5 14.8 15.6 16.9 12.1 16.9C9.0 16.9 6.3 15.1 4.2 12.1Z" fill="none" stroke="#FFFFFF" stroke-width="1.65" stroke-linejoin="round"/>
+            <path d="M7.6 12.1C9.0 10.1 10.9 9.2 13.0 9.4C14.8 9.6 16.0 10.6 16.7 12.0C15.6 13.8 13.9 14.7 11.9 14.6C10.1 14.5 8.6 13.6 7.6 12.1Z" fill="none" stroke="#FFFFFF" stroke-width="1.35"/>
+            <circle cx="12.2" cy="12.0" r="1.5" fill="#FFFFFF"/>`
+        };
+      }
+      if (s === 'AAPL') {
+        return {
+          bg: '#111113',
+          rim: '#33363E',
+          inner: `
+            <path d="M14.7 5.0C14.8 6.3 13.8 7.5 12.5 7.6C12.3 6.4 13.4 5.2 14.7 5.0Z" fill="#FFFFFF"/>
+            <path d="M16.9 12.7C16.9 11.1 18.1 10.3 18.2 10.2C17.4 9.1 16.2 8.9 15.8 8.9C14.7 8.8 13.7 9.5 13.1 9.5C12.5 9.5 11.6 8.9 10.7 8.9C9.5 8.9 8.4 9.6 7.8 10.7C6.5 12.9 7.5 16.1 8.7 17.9C9.3 18.8 10.0 19.7 11.0 19.7C11.9 19.6 12.3 19.1 13.4 19.1C14.4 19.1 14.8 19.7 15.8 19.7C16.8 19.7 17.4 18.8 18.0 17.9C18.7 16.9 19.0 15.9 19.0 15.8C19.0 15.8 17.0 15.0 16.9 12.7Z" fill="#FFFFFF"/>`
+        };
+      }
+      if (s === 'BTC') {
+        return {
+          bg: '#F7931A',
+          rim: '#D97706',
+          inner: `
+            <g transform="rotate(12 12 12)">
+              <text x="12" y="16.8" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-weight="800" font-size="14.5">₿</text>
+            </g>`
+        };
+      }
+      if (s === 'ETH') {
+        return {
+          bg: '#627EEA',
+          rim: '#4F67C8',
+          inner: `
+            <polygon points="12,4.3 7.5,12.1 12,14.7" fill="#FFFFFF"/>
+            <polygon points="12,4.3 16.5,12.1 12,14.7" fill="#C7D2FE"/>
+            <polygon points="12,15.8 7.5,13.1 12,19.7" fill="#FFFFFF"/>
+            <polygon points="12,15.8 16.5,13.1 12,19.7" fill="#C7D2FE"/>`
+        };
+      }
+      return {
+        bg: '#334155',
+        rim: '#475569',
+        inner: `<text x="12" y="15.5" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace,monospace" font-weight="700" font-size="9.5">${s.slice(0,3)}</text>`
+      };
     }
 
+    function getLogoSvg(sym, size = 28) {
+      const sp = getLogoSpec(sym);
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" class="logo-svg" aria-hidden="true"><rect width="24" height="24" rx="5.5" fill="${sp.bg}"/><rect x="0.4" y="0.4" width="23.2" height="23.2" rx="5.1" fill="none" stroke="${sp.rim}" stroke-width="0.8"/>${sp.inner}</svg>`;
+    }
+
+    // Pure nested SVG logo for inside Pie Chart slices (zero foreignObject bugs in iOS Safari!)
+    function getNestedLogoSvg(sym, cx, cy, size) {
+      const sp = getLogoSpec(sym);
+      const x = (cx - size / 2).toFixed(1);
+      const y = (cy - size / 2).toFixed(1);
+      return `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="${sp.bg}"/><rect x="0.6" y="0.6" width="22.8" height="22.8" rx="5.4" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.2"/>${sp.inner}</svg>`;
+    }
     const st = {
       holdings: [],
       tab: 'home',
@@ -1938,11 +2056,32 @@
 
         wedges.push(`<g class="pie-slice" data-pf="${h.id}" style="transform:translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px);opacity:${dim ? 0.34 : 1}"><path d="${d}" fill="var(${h.col})" stroke="var(--card)" stroke-width="2" stroke-linejoin="round"/></g>`);
         if (h.weight >= 4.8) {
-          const lr = h.weight >= 25 ? R * 0.54 : (h.weight >= 10 ? R * 0.64 : R * 0.75);
-          const lx = cx + lr * Math.cos(mid) + dx, ly = cy + lr * Math.sin(mid) + dy;
-          const big = h.weight >= 10;
-          const pctFs = h.weight < 8 ? '10.5' : '12';
-          labels.push(`<g style="pointer-events:none;opacity:${dim ? 0.34 : 1}">${big ? `<text x="${lx.toFixed(1)}" y="${(ly - 7).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" style="text-shadow:0 1px 2px rgba(0,0,0,0.45)">${h.symbol}</text>` : ''}<text x="${lx.toFixed(1)}" y="${(big ? ly + 7 : ly).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="${pctFs}" font-weight="700" style="text-shadow:0 1px 2px rgba(0,0,0,0.45)">${h.weight.toFixed(1)}%</text></g>`);
+          const op = dim ? 0.34 : 1;
+          const sh = 'text-shadow:0 1px 2px rgba(0,0,0,0.55)';
+          if (h.isClass) {
+            const lr = h.weight >= 25 ? R * 0.54 : (h.weight >= 10 ? R * 0.64 : R * 0.75);
+            const lx = cx + lr * Math.cos(mid) + dx, ly = cy + lr * Math.sin(mid) + dy;
+            const big = h.weight >= 10;
+            const pctFs = h.weight < 8 ? '10.5' : '12';
+            labels.push(`<g style="pointer-events:none;opacity:${op}">${big ? `<text x="${lx.toFixed(1)}" y="${(ly - 7).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" style="${sh}">${h.symbol}</text>` : ''}<text x="${lx.toFixed(1)}" y="${(big ? ly + 7 : ly).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="${pctFs}" font-weight="700" style="${sh}">${h.weight.toFixed(1)}%</text></g>`);
+          } else if (h.weight >= 14) {
+            // Large slices (e.g. SPCX, GOOG): crisp logo + ticker + %
+            const lr = h.weight >= 30 ? R * 0.50 : R * 0.60;
+            const lx = cx + lr * Math.cos(mid) + dx, ly = cy + lr * Math.sin(mid) + dy;
+            const iconSz = h.weight >= 30 ? 22 : 19;
+            labels.push(`<g style="pointer-events:none;opacity:${op}">${getNestedLogoSvg(h.symbol, lx, ly - 14, iconSz)}<text x="${lx.toFixed(1)}" y="${(ly + 6).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" style="${sh}">${h.symbol === 'BPTRX-EX' ? 'BPTRX' : h.symbol}</text><text x="${lx.toFixed(1)}" y="${(ly + 19).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" style="${sh}">${h.weight.toFixed(1)}%</text></g>`);
+          } else if (h.weight >= 8.5) {
+            // Medium slices (e.g. LLY ~13%): crisp 18px logo + %
+            const lr = R * 0.63;
+            const lx = cx + lr * Math.cos(mid) + dx, ly = cy + lr * Math.sin(mid) + dy;
+            labels.push(`<g style="pointer-events:none;opacity:${op}">${getNestedLogoSvg(h.symbol, lx, ly - 9, 18)}<text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700" style="${sh}">${h.weight.toFixed(1)}%</text></g>`);
+          } else {
+            // Narrow slices (4.8% - 8.5%, e.g. BPTRX 5.7%, LLY 5.4%, TSLA 5.1%): radial stack (14px logo inner + 10px % outer)
+            const ir = R * 0.60, tr = R * 0.81;
+            const ix = cx + ir * Math.cos(mid) + dx, iy = cy + ir * Math.sin(mid) + dy;
+            const tx = cx + tr * Math.cos(mid) + dx, ty = cy + tr * Math.sin(mid) + dy;
+            labels.push(`<g style="pointer-events:none;opacity:${op}">${getNestedLogoSvg(h.symbol, ix, iy, 14)}<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="700" style="${sh}">${h.weight.toFixed(1)}%</text></g>`);
+          }
         }
         a0 = a1;
       });
@@ -2105,7 +2244,7 @@
       const dot = document.getElementById('mDot');
       dot.className = live ? 'dot live' : 'dot';
       document.getElementById('mFeedLabel').textContent = live
-        ? `Live · ${Math.round(st.pollMs / 1000)}s sync`
+        ? (isDesktop() ? `Live · ${Math.round(st.pollMs / 1000)}s sync` : `Live · ${Math.round(st.pollMs / 1000)}s`)
         : 'Snapshot';
       const clk = document.getElementById('mDeskClock');
       if (clk && st.lastSyncAt) {

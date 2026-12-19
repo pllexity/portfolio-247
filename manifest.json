@@ -1,7 +1,7 @@
 {
-  "name": "Portfolio",
-  "short_name": "Portfolio",
-  "description": "Personal real-time stock & crypto portfolio tracker",
+  "name": "Port",
+  "short_name": "Port",
+  "description": "Personal real-time stock & crypto tracker",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
