@@ -1,4 +1,4 @@
-const CACHE_NAME = 'portfolio-247-v6';
+const CACHE_NAME = 'portfolio-v7';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Always fetch fresh daily anchor.json from network
+  if (url.pathname.endsWith('/anchor.json')) return;
 
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {

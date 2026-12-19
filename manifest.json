@@ -1,7 +1,7 @@
 {
-  "name": "Portfolio 24/7",
+  "name": "Portfolio",
   "short_name": "Portfolio",
-  "description": "Personal 24/7 real-time stock & crypto portfolio tracker",
+  "description": "Personal real-time stock & crypto portfolio tracker",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",

@@ -1,0 +1,33 @@
+name: Daily BPTRX NAV Re-Anchor
+
+on:
+  schedule:
+    # Weekdays at 6:35 PM ET (23:35 UTC) and 8:35 PM ET (01:35 UTC) after mutual fund NAVs settle
+    - cron: "35 23 * * 1-5"
+    - cron: "35 1 * * 2-6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch official daily BPTRX NAV and closing anchors
+        run: python3 scripts/update_anchor.py
+      - name: Commit anchor.json if updated
+        run: |
+          if git diff --quiet anchor.json; then
+            echo "No anchor change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add anchor.json
+          git commit -m "Daily re-anchor: BPTRX NAV & market closes"
+          git push
