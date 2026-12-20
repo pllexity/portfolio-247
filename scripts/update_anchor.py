@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
 Fetches public official daily closing prices / mutual-fund NAVs (zero personal share counts)
-and writes anchor.json for daily BPTRX re-anchoring, GOOG/GOOGL basis updates, and fresh 1Y charts.
+and writes anchor.json for daily BPTRX re-anchoring, exact GOOG/xyz:GOOGL basis calibration,
+and fresh 1Y historical charts.
 """
 import datetime
 import json
 import pathlib
+import time
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -15,6 +17,16 @@ TICKERS = ["BPTRX", "SPCX", "GOOG", "GOOGL", "LLY", "TSLA"]
 
 def fetch_json(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def post_json(url, payload, timeout=15):
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"},
+    )
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -38,17 +50,83 @@ def fetch_yf_1y(sym):
         "lastDate": last_date,
         "close": last_close,
         "prevClose": prev_close,
+        "regularMarketTime": meta.get("regularMarketTime"),
         "byDate": by_date,
     }
 
 
+def calibrate_goog_xyz_basis(goog_close, googl_close, goog_mkt_time):
+    """
+    Calibrate GOOG / xyz:GOOGL directly using matching 4:00 PM ET close + 8:00 PM ET post-market
+    timestamps so both the Class C/A spread AND xyz:GOOGL's perpetual funding basis cancel out.
+    """
+    spot_ratio = round(goog_close / googl_close, 6) if googl_close else 0.986
+    ratios = []
+    try:
+        # Fetch recent 5m GOOG (including post-market) & 15m xyz:GOOGL candles
+        g_int = fetch_json(
+            "https://query1.finance.yahoo.com/v8/finance/chart/GOOG?range=5d&interval=5m&includePrePost=true"
+        )["chart"]["result"][0]
+        g_pts = [
+            (int(t), float(c))
+            for t, c in zip(g_int.get("timestamp") or [], g_int["indicators"]["quote"][0].get("close") or [])
+            if c is not None
+        ]
+
+        now_ms = int(time.time() * 1000)
+        hl_c15 = post_json(
+            "https://api.hyperliquid.xyz/info",
+            {
+                "type": "candleSnapshot",
+                "req": {
+                    "coin": "xyz:GOOGL",
+                    "interval": "15m",
+                    "startTime": now_ms - 96 * 3600 * 1000,
+                    "endTime": now_ms,
+                },
+            },
+        )
+        # Map candle END timestamp (t + 15m) -> close price
+        hl_pts = [(int(c["t"] // 1000) + 900, float(c["c"])) for c in hl_c15]
+
+        def nearest_hl(target_ts):
+            best = None
+            best_dt = 10**9
+            for t, px in hl_pts:
+                dt = abs(t - target_ts)
+                if dt < best_dt:
+                    best_dt = dt
+                    best = px
+            return best if best_dt <= 1200 else None
+
+        # 1) Regular 4:00 PM ET close match
+        if goog_mkt_time:
+            hl_at_close = nearest_hl(int(goog_mkt_time))
+            if hl_at_close and hl_at_close > 0:
+                ratios.append(goog_close / hl_at_close)
+
+        # 2) Latest post-market / intraday match (within last 5m print)
+        if g_pts:
+            last_gt, last_gp = g_pts[-1]
+            hl_at_last = nearest_hl(last_gt)
+            if hl_at_last and hl_at_last > 0:
+                ratios.append(last_gp / hl_at_last)
+    except Exception:
+        pass
+
+    if ratios:
+        xyz_ratio = round(sum(ratios) / len(ratios), 6)
+        # Sanity bound within +-1.2% of spot ratio
+        if abs(xyz_ratio - spot_ratio) <= 0.012:
+            return xyz_ratio, spot_ratio
+    return spot_ratio, spot_ratio
+
+
 def fetch_coinbase_1y(product="PEARL-USD"):
-    # Coinbase Exchange allows max 300 daily candles per call
     url = f"https://api.exchange.coinbase.com/products/{product}/candles?granularity=86400"
     arr = fetch_json(url)
     by_date = {}
     for row in arr:
-        # [time, low, high, open, close, volume]
         d = datetime.datetime.fromtimestamp(int(row[0]), datetime.timezone.utc).strftime("%Y-%m-%d")
         by_date[d] = round(float(row[4]), 4)
     dates = sorted(by_date.keys())
@@ -69,12 +147,10 @@ def main():
     except Exception:
         pearl = {"lastDate": None, "close": None, "byDate": {}}
 
-    # Anchor date is the latest official BPTRX NAV date
     bptrx_date = fetched["BPTRX"]["lastDate"]
     bptrx_nav = fetched["BPTRX"]["close"]
     bptrx_prev = fetched["BPTRX"]["prevClose"]
 
-    # Match SPCX & TSLA official closes on BPTRX's exact NAV date (so rolling delta starts from the exact same close!)
     def close_on_or_before(sym, target_date):
         bd = fetched[sym]["byDate"]
         if target_date in bd:
@@ -86,15 +162,13 @@ def main():
     tsla_anchor = close_on_or_before("TSLA", bptrx_date)
     goog_close = fetched["GOOG"]["close"]
     googl_close = fetched["GOOGL"]["close"]
-    goog_basis = round(goog_close / googl_close, 6) if googl_close else 0.985
+    goog_basis, goog_spot_ratio = calibrate_goog_xyz_basis(
+        goog_close, googl_close, fetched["GOOG"].get("regularMarketTime")
+    )
 
-    # Build compact aligned 1Y trading-day calendar (every trading day in last 1Y, sampled cleanly to ~160 points)
     all_dates = sorted(fetched["GOOG"]["byDate"].keys())
     if len(all_dates) > 160:
-        # Keep every other day for older months + every single day for last 65 trading days (3M)
-        older = all_dates[:-65][::2]
-        recent = all_dates[-65:]
-        dates1y = older + recent
+        dates1y = all_dates[:-65][::2] + all_dates[-65:]
     else:
         dates1y = all_dates
 
@@ -109,7 +183,6 @@ def main():
             out.append(last_v)
         return out
 
-    # Last 10 trading-day NAVs for BPTRX so 7D chart stays anchored accurately too
     bp_dates = sorted(fetched["BPTRX"]["byDate"].keys())[-10:]
     bptrx_recent = [[d, fetched["BPTRX"]["byDate"][d]] for d in bp_dates]
 
@@ -133,6 +206,8 @@ def main():
             "PEARL": pearl["close"],
         },
         "googBasis": goog_basis,
+        "googSpotRatio": goog_spot_ratio,
+        "googBasisDate": fetched["GOOG"]["lastDate"],
         "dates1y": dates1y,
         "s1y": {
             "SPCX": align_series(fetched["SPCX"]["byDate"], fetched["SPCX"]["close"]),
@@ -145,7 +220,10 @@ def main():
     }
 
     OUT.write_text(json.dumps(anchor, separators=(",", ":")), encoding="utf-8")
-    print(f"Wrote {OUT} ({OUT.stat().st_size:,} bytes): BPTRX={bptrx_nav} ({bptrx_date}), SPCX={spcx_anchor}, TSLA={tsla_anchor}, googBasis={goog_basis}")
+    print(
+        f"Wrote {OUT} ({OUT.stat().st_size:,} bytes): "
+        f"BPTRX={bptrx_nav} ({bptrx_date}), googBasis={goog_basis} (spot={goog_spot_ratio})"
+    )
 
 
 if __name__ == "__main__":
