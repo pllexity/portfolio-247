@@ -1137,6 +1137,11 @@
       return m ? m[1] : '';
     }
 
+    function rawHashTimestamp() {
+      const m = (location.hash || '').match(/(?:^|[#&])t=(\d{10,16})/);
+      return m ? Number(m[1]) : 0;
+    }
+
     function decodeHashSeed() {
       try {
         const tok = rawHashToken();
@@ -1158,17 +1163,20 @@
 
     function encodeSyncHash() {
       const b64 = btoa(JSON.stringify(compactHoldings())).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      return `${location.origin}${location.pathname}#p=${b64}`;
+      const ts = st.updatedAt || Date.now();
+      return `${location.origin}${location.pathname}#p=${b64}&t=${ts}`;
     }
 
     function syncUrlHash() {
       try {
-        const url = encodeSyncHash();
-        const m = url.match(/#p=([A-Za-z0-9_-]+)/);
-        if (m) {
-          st.seedHash = m[1];
-          if (location.hash !== `#p=${m[1]}`) {
-            history.replaceState(null, '', `#p=${m[1]}`);
+        const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+        // In regular browser tabs, keep URL bar live with latest #p=...&t=... so Safari/Chrome Share always shares current edits.
+        // In iOS Home Screen standalone mode, no address bar exists and iOS always relaunches from its original WebClip URL.
+        if (!isStandalone) {
+          const b64 = btoa(JSON.stringify(compactHoldings())).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          const nextHash = st.updatedAt ? `#p=${b64}&t=${st.updatedAt}` : `#p=${b64}`;
+          if (location.hash !== nextHash) {
+            history.replaceState(null, '', nextHash);
           }
         }
       } catch (e) {}
@@ -1461,11 +1469,16 @@
       } catch (e) {}
 
       const tok = rawHashToken();
+      const linkTs = rawHashTimestamp();
       const seed = decodeHashSeed();
       try {
         const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        const hashChanged = Boolean(tok && s && s.seedHash && s.seedHash !== tok);
-        if (s && Array.isArray(s.holdings) && s.holdings.length && !hashChanged && !(seed && isPlaceholderDefault(s.holdings))) {
+        const savedTs = Number(s?.updatedAt) || 0;
+        // Only let an incoming URL hash override existing saved positions if the link carries an explicit newer &t= timestamp.
+        // This guarantees an iOS Home Screen WebClip (which always relaunches with its original untimestamped #p= URL)
+        // can NEVER wipe out edits made on your phone.
+        const incomingNewerLink = Boolean(seed && linkTs > 0 && linkTs > savedTs);
+        if (s && Array.isArray(s.holdings) && s.holdings.length && !incomingNewerLink && !(seed && isPlaceholderDefault(s.holdings))) {
           st.holdings = s.holdings;
           const defMap = new Map(DATA.holdings.map(x => [x.symbol, x]));
           // Restore persisted livePrices & candles so cold boot immediately shows exact latest total (zero stale flash!)
@@ -1516,6 +1529,7 @@
       st.holdings.forEach(h => { if (h.symbol === 'GOOG') h._rawCandles = true; });
       if (DATA.anchor) applyAnchorData(JSON.parse(JSON.stringify(DATA.anchor)));
       st.seedHash = tok;
+      if (linkTs > 0) st.updatedAt = linkTs;
       if (seed) save();
     }
 
