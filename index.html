@@ -130,6 +130,9 @@
     }
     .icon-btn:hover { border-color: var(--muted); }
     .icon-btn:active { transform: scale(0.92); opacity: 0.75; }
+    .icon-btn.stealth-on { border-color: var(--up); color: var(--up); background: color-mix(in srgb, var(--up) 12%, var(--card)); }
+    body.stealth .stealth-blur { filter: blur(7px); user-select: none; -webkit-user-select: none; }
+    body.stealth .stealth-blur:focus { filter: none; }
     .spin { animation: spin360 500ms linear infinite; }
     @keyframes spin360 { to { transform: rotate(360deg); } }
 
@@ -505,6 +508,7 @@
         <div class="hdr-right">
           <span id="mCountdown" class="feed-lbl mono num">3.0s</span>
           <button id="mRefreshBtn" class="icon-btn mono" title="Refresh quotes now (R)" aria-label="Refresh prices now">↻</button>
+          <button id="mStealthBtn" class="icon-btn" title="Stealth Mode: hide $ balances & shares (P)" aria-label="Toggle Stealth Mode"></button>
           <button id="mThemeBtn" class="icon-btn" title="Switch theme: Auto / OLED Dark / Light (T)" aria-label="Toggle theme">◐</button>
           <button id="mHdrSyncBtn" class="hdr-pill-btn mono" title="Copy private #p=... link for another device">Copy Sync Link</button>
         </div>
@@ -764,7 +768,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v11 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v12 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -837,11 +841,11 @@
         <div class="grid-2">
           <label>
             <span id="shQtyLbl" class="field-lbl mono">Shares / Qty</span>
-            <input id="shQuickQty" class="inp mono num" type="number" inputmode="decimal" step="any" min="0" />
+            <input id="shQuickQty" class="inp mono num stealth-blur" type="number" inputmode="decimal" step="any" min="0" />
           </label>
           <label>
             <span class="field-lbl mono">Avg Cost ($)</span>
-            <input id="shQuickCost" class="inp mono num" type="number" inputmode="decimal" step="any" min="0" placeholder="Optional" />
+            <input id="shQuickCost" class="inp mono num stealth-blur" type="number" inputmode="decimal" step="any" min="0" placeholder="Optional" />
           </label>
         </div>
       </div>
@@ -857,6 +861,7 @@
     const STORAGE_KEY = 'antigravity_portfolio_v5';
     const THEME_KEY = 'antigravity_theme_v1';
     const CLOUD_KEY = 'port_cloud_sync_v1';
+    const STEALTH_KEY = 'port_stealth_v1';
     const COLORS = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'];
     let svgUid = 0;
 
@@ -1006,6 +1011,7 @@
       pieMode: 'holdings', // 'holdings' | 'lookthrough' | 'class'
       sheetRange: '24H',
       themeMode: 'auto',
+      stealth: false,
       pollMs: 3000,
       adjustGoogBasis: true,
       liveBptrxEst: true,
@@ -1043,6 +1049,34 @@
     let pollInFlight = false;
     let wsXyz = null, wsCb = null, wsBackoff = { xyz: 1500, cb: 1500 }, wsRetryTimer = { xyz: null, cb: null };
     let toastTimer = null;
+
+    const EYE_OPEN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const EYE_OFF_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+
+    function applyStealth(on, savePref = false) {
+      st.stealth = Boolean(on);
+      document.body.classList.toggle('stealth', st.stealth);
+      const btn = document.getElementById('mStealthBtn');
+      if (btn) {
+        btn.innerHTML = st.stealth ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        btn.classList.toggle('stealth-on', st.stealth);
+        btn.setAttribute('aria-pressed', String(st.stealth));
+      }
+      if (savePref) {
+        try { localStorage.setItem(STEALTH_KEY, st.stealth ? '1' : '0'); } catch (e) {}
+      }
+    }
+
+    function toggleStealth() {
+      applyStealth(!st.stealth, true);
+      renderActiveTab();
+      showToast(st.stealth ? 'Stealth Mode On' : 'Stealth Mode Off');
+    }
+
+    const maskUsd = (v, d = 2) => st.stealth ? '••••••' : fmtUsd(v, d);
+    const maskUsdShort = (v) => st.stealth ? '••••' : fmtUsd(v, 0);
+    const maskSigned = (v, d = 0) => st.stealth ? '••••' : fmtSigned(v, d);
+    const maskSh = (v, maxD = 2, unit = 'sh') => st.stealth ? `••• ${unit}` : `${v.toLocaleString('en-US', { maximumFractionDigits: maxD })} ${unit}`;
 
     function applyThemeMode(mode) {
       st.themeMode = mode;
@@ -1484,7 +1518,8 @@
       try {
         const tm = localStorage.getItem(THEME_KEY);
         if (tm === 'dark' || tm === 'light' || tm === 'auto') applyThemeMode(tm);
-      } catch (e) {}
+        applyStealth(localStorage.getItem(STEALTH_KEY) === '1', false);
+      } catch (e) { applyStealth(false, false); }
 
       const tok = rawHashToken();
       const linkTs = rawHashTimestamp();
@@ -1796,9 +1831,9 @@
       }
 
       const vShow = vals[act], diff = vShow - base, pct = base ? (diff / base) * 100 : 0;
-      document.getElementById('mTotal').textContent = fmtUsd(vShow, 2);
+      document.getElementById('mTotal').textContent = st.stealth ? '••••••' : fmtUsd(vShow, 2);
       const dEl = document.getElementById('mDelta');
-      dEl.textContent = `${fmtSigned(diff, 2)} (${fmtPct(pct)})`;
+      dEl.textContent = st.stealth ? `${fmtPct(pct)}` : `${fmtSigned(diff, 2)} (${fmtPct(pct)})`;
       dEl.style.color = diff >= 0 ? 'var(--up)' : 'var(--down)';
       const tfNames = { '24H': 'Past 24 hours', '7D': 'Past 7 days', '1M': 'Past month', '3M': 'Past 3 months', '6M': 'Past 6 months', '1Y': 'Past year' };
       document.getElementById('mDeltaSub').textContent = st.scrubIdx != null ? labels[act] : tfNames[st.tf];
@@ -1822,9 +1857,12 @@
       const liveCovPct = total ? ((directLive + bpLive) / total) * 100 : 0;
 
       const pnlEl = document.getElementById('mDayPnl');
-      pnlEl.textContent = fmtSigned(dayPnl, 0);
+      const dayBase = total - dayPnl;
+      const dayPnlPct = dayBase > 0 ? (dayPnl / dayBase) * 100 : 0;
+      pnlEl.textContent = st.stealth ? fmtPct(dayPnlPct) : fmtSigned(dayPnl, 0);
       pnlEl.style.color = dayPnl >= 0 ? 'var(--up)' : 'var(--down)';
-      document.getElementById('mCashVal').textContent = fmtUsd(cash, 0);
+      const cashPct = total ? (cash / total) * 100 : 0;
+      document.getElementById('mCashVal').textContent = st.stealth ? `${cashPct.toFixed(1)}%` : fmtUsd(cash, 0);
       document.getElementById('mMuskVal').textContent = `${lt.musk.pct.toFixed(1)}%`;
 
       const withCost = items.filter(x => x.unrealUsd != null);
@@ -1832,8 +1870,10 @@
       const fv = document.getElementById('mFourthV');
       if (withCost.length) {
         const uSum = withCost.reduce((s, x) => s + x.unrealUsd, 0);
+        const cSum = withCost.reduce((s, x) => s + (x.costBasis * x.shares), 0);
+        const uPct = cSum > 0 ? (uSum / cSum) * 100 : 0;
         fk.textContent = 'Unrealized P&L';
-        fv.textContent = fmtSigned(uSum, 0);
+        fv.textContent = st.stealth ? fmtPct(uPct) : fmtSigned(uSum, 0);
         fv.style.color = uSum >= 0 ? 'var(--up)' : 'var(--down)';
       } else {
         fk.textContent = 'Live NAV';
@@ -1914,12 +1954,14 @@
         if (!r) return;
         const pctStr = h.type === 'cash' ? 'Fixed' : fmtPct(h.chg24Pct);
         const col = h.type === 'cash' ? 'var(--muted)' : (h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)');
-        const shStr = `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${h.type === 'cash' ? 'USD' : 'sh'}`;
+        const shStr = st.stealth
+          ? (h.type === 'cash' ? 'Cash' : '••• sh')
+          : `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${h.type === 'cash' ? 'USD' : 'sh'}`;
         const pxStr = fmtPx(h.price, h.type);
 
         r.mwt.textContent = `${h.weight.toFixed(1)}%`;
-        r.msub.textContent = `${shStr} · ${pxStr}`;
-        r.val.textContent = fmtUsd(h.value, 0);
+        r.msub.textContent = st.stealth ? (h.type === 'cash' ? 'US Dollar Reserve' : pxStr) : `${shStr} · ${pxStr}`;
+        r.val.textContent = st.stealth ? '••••' : fmtUsd(h.value, 0);
         r.mchg.textContent = pctStr;
         r.mchg.style.color = col;
 
@@ -1927,7 +1969,7 @@
         r.dsh.textContent = shStr;
         r.dchg.textContent = pctStr;
         r.dchg.style.color = col;
-        r.dchgd.textContent = h.type === 'cash' ? '$0' : fmtSigned(h.chg24Usd, 0);
+        r.dchgd.textContent = st.stealth ? '••••' : (h.type === 'cash' ? '$0' : fmtSigned(h.chg24Usd, 0));
         r.dchgd.style.color = col;
         r.dwt.textContent = `${h.weight.toFixed(1)}%`;
         r.wbar.style.width = `${Math.min(100, Math.max(2, h.weight)).toFixed(1)}%`;
@@ -1973,21 +2015,23 @@
       if (h.symbol === 'BPTRX' && st.liveBptrxEst) {
         const ancDate = st.anchor?.bptrxDate ? formatShortDate(st.anchor.bptrxDate) : '';
         const ancNav = st.anchor?.bptrxNav || h.regPrice;
-        chgEl.textContent = `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) · ${ancDate ? ancDate + ' ' : ''}NAV ${fmtPx(ancNav, 'fund')}`;
+        chgEl.textContent = st.stealth
+          ? `${fmtPct(h.chg24Pct)} · ${ancDate ? ancDate + ' ' : ''}NAV ${fmtPx(ancNav, 'fund')}`
+          : `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) · ${ancDate ? ancDate + ' ' : ''}NAV ${fmtPx(ancNav, 'fund')}`;
         chgEl.style.color = h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)';
       } else {
-        chgEl.textContent = h.type === 'cash' ? 'Fixed $1.00 peg' : `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) past 24h`;
+        chgEl.textContent = h.type === 'cash' ? 'Fixed $1.00 peg' : (st.stealth ? `${fmtPct(h.chg24Pct)} past 24h` : `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) past 24h`);
         chgEl.style.color = h.type === 'cash' ? 'var(--muted)' : (h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)');
       }
 
       const unrealBlock = h.unrealUsd != null
-        ? `<div class="sheet-stat"><div class="stat-k">Unrealized P&amp;L</div><div class="stat-v mono num" style="color:${h.unrealUsd >= 0 ? 'var(--up)' : 'var(--down)'}">${fmtSigned(h.unrealUsd, 0)} (${fmtPct(h.unrealPct)})</div></div>`
+        ? `<div class="sheet-stat"><div class="stat-k">Unrealized P&amp;L</div><div class="stat-v mono num" style="color:${h.unrealUsd >= 0 ? 'var(--up)' : 'var(--down)'}">${st.stealth ? fmtPct(h.unrealPct) : `${fmtSigned(h.unrealUsd, 0)} (${fmtPct(h.unrealPct)})`}</div></div>`
         : `<div class="sheet-stat"><div class="stat-k">Avg Cost Basis</div><div class="stat-v mono muted">Not set</div></div>`;
 
       document.getElementById('shStats').innerHTML = `
-        <div class="sheet-stat"><div class="stat-k">Position Value</div><div class="stat-v mono num">${fmtUsd(h.value, 2)}</div></div>
+        <div class="sheet-stat"><div class="stat-k">Position Value</div><div class="stat-v mono num">${maskUsd(h.value, 2)}</div></div>
         <div class="sheet-stat"><div class="stat-k">Portfolio Share</div><div class="stat-v mono num">${h.weight.toFixed(2)}%</div></div>
-        <div class="sheet-stat"><div class="stat-k">${h.type === 'cash' ? 'Balance' : 'Shares / Tokens'}</div><div class="stat-v mono num">${h.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div></div>
+        <div class="sheet-stat"><div class="stat-k">${h.type === 'cash' ? 'Balance' : 'Shares / Tokens'}</div><div class="stat-v mono num">${st.stealth ? '•••' : h.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div></div>
         ${unrealBlock}`;
 
       // BPTRX Inspector Extras: Look-Through Slice + Instant 401(k) Contribution Adder
@@ -2045,9 +2089,9 @@
         if (ltBox) {
           ltBox.innerHTML = `
             <div class="flex-between"><span class="eyebrow mono">BPTRX Look-Through (${lt.w.asOf})</span><span class="mono muted" style="font-size:10.5px">${lt.w.grossPct.toFixed(1)}% gross (${lt.w.levPct.toFixed(1)}% lev)</span></div>
-            <div class="flex-between"><span>SpaceX (${lt.w.spcxNetPct.toFixed(1)}% NAV)</span><span class="mono num" style="font-weight:700">${fmtUsd(lt.spcx.indirect, 0)} (~${lt.spcx.indirectSh.toFixed(1)} sh)</span></div>
-            <div class="flex-between"><span>Tesla (${lt.w.tslaNetPct.toFixed(1)}% NAV)</span><span class="mono num" style="font-weight:700">${fmtUsd(lt.tsla.indirect, 0)} (~${lt.tsla.indirectSh.toFixed(1)} sh)</span></div>
-            <div class="flex-between"><span class="muted">Other 22 holdings net of lev (${lt.w.otherNetPct.toFixed(1)}%)</span><span class="mono num muted">${fmtUsd(lt.bpOtherVal, 0)}</span></div>`;
+            <div class="flex-between"><span>SpaceX (${lt.w.spcxNetPct.toFixed(1)}% NAV)</span><span class="mono num" style="font-weight:700">${st.stealth ? '••••' : `${fmtUsd(lt.spcx.indirect, 0)} (~${lt.spcx.indirectSh.toFixed(1)} sh)`}</span></div>
+            <div class="flex-between"><span>Tesla (${lt.w.tslaNetPct.toFixed(1)}% NAV)</span><span class="mono num" style="font-weight:700">${st.stealth ? '••••' : `${fmtUsd(lt.tsla.indirect, 0)} (~${lt.tsla.indirectSh.toFixed(1)} sh)`}</span></div>
+            <div class="flex-between"><span class="muted">Other 22 holdings net of lev (${lt.w.otherNetPct.toFixed(1)}%)</span><span class="mono num muted">${maskUsdShort(lt.bpOtherVal)}</span></div>`;
         }
       } else {
         extra.style.display = 'none';
@@ -2157,47 +2201,47 @@
         <div class="lt-headline">
           <div>
             <div class="eyebrow mono">True SpaceX + Tesla Look-Through</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px">Unpacks BPTRX (${fmtUsd(lt.bpVal, 0)}) · Baron ${lt.w.asOf}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">Unpacks BPTRX (${maskUsdShort(lt.bpVal)}) · Baron ${lt.w.asOf}</div>
           </div>
           <div style="text-align:right">
             <div class="mono num" style="font-size:17px;font-weight:700">${lt.musk.pct.toFixed(1)}%</div>
-            <div class="mono num muted" style="font-size:11.5px">${fmtUsd(lt.musk.total, 0)}</div>
+            <div class="mono num muted" style="font-size:11.5px">${maskUsdShort(lt.musk.total)}</div>
           </div>
         </div>
 
         <div class="lt-row">
           <div class="flex-between">
             <div class="flex-row">${getLogoSvg('SPCX', 22)}<span class="mono" style="font-weight:700;font-size:13px">SpaceX</span><span class="lt-tag mono">+${spcxIndPctOfTotal.toFixed(2)}% via BPTRX</span></div>
-            <div class="mono num" style="font-weight:700;font-size:13px">${fmtUsd(lt.spcx.total, 0)} <span class="muted">(${lt.spcx.pct.toFixed(1)}%)</span></div>
+            <div class="mono num" style="font-weight:700;font-size:13px">${st.stealth ? `${lt.spcx.pct.toFixed(1)}%` : `${fmtUsd(lt.spcx.total, 0)} <span class="muted">(${lt.spcx.pct.toFixed(1)}%)</span>`}</div>
           </div>
           <div class="lt-bar">
             <div style="width:${spcxDirectShare.toFixed(1)}%;background:var(--c1)"></div>
             <div style="width:${(100 - spcxDirectShare).toFixed(1)}%;background:var(--c4)"></div>
           </div>
           <div class="lt-meta mono num">
-            <span>Direct: ${fmtUsd(lt.spcx.direct, 0)} (${lt.spcx.directSh.toLocaleString('en-US',{maximumFractionDigits:1})} sh)</span>
-            <span>BPTRX: +${fmtUsd(lt.spcx.indirect, 0)} (~${lt.spcx.indirectSh.toFixed(1)} sh)</span>
+            <span>Direct: ${st.stealth ? `${spcxDirectPctOfTotal.toFixed(2)}%` : `${fmtUsd(lt.spcx.direct, 0)} (${lt.spcx.directSh.toLocaleString('en-US',{maximumFractionDigits:1})} sh)`}</span>
+            <span>BPTRX: ${st.stealth ? `+${spcxIndPctOfTotal.toFixed(2)}%` : `+${fmtUsd(lt.spcx.indirect, 0)} (~${lt.spcx.indirectSh.toFixed(1)} sh)`}</span>
           </div>
         </div>
 
         <div class="lt-row">
           <div class="flex-between">
             <div class="flex-row">${getLogoSvg('TSLA', 22)}<span class="mono" style="font-weight:700;font-size:13px">Tesla</span><span class="lt-tag mono">+${tslaIndPctOfTotal.toFixed(2)}% via BPTRX</span></div>
-            <div class="mono num" style="font-weight:700;font-size:13px">${fmtUsd(lt.tsla.total, 0)} <span class="muted">(${lt.tsla.pct.toFixed(1)}%)</span></div>
+            <div class="mono num" style="font-weight:700;font-size:13px">${st.stealth ? `${lt.tsla.pct.toFixed(1)}%` : `${fmtUsd(lt.tsla.total, 0)} <span class="muted">(${lt.tsla.pct.toFixed(1)}%)</span>`}</div>
           </div>
           <div class="lt-bar">
             <div style="width:${tslaDirectShare.toFixed(1)}%;background:var(--c5)"></div>
             <div style="width:${(100 - tslaDirectShare).toFixed(1)}%;background:var(--c4)"></div>
           </div>
           <div class="lt-meta mono num">
-            <span>Direct: ${fmtUsd(lt.tsla.direct, 0)} (${lt.tsla.directSh.toLocaleString('en-US',{maximumFractionDigits:1})} sh)</span>
-            <span>BPTRX: +${fmtUsd(lt.tsla.indirect, 0)} (~${lt.tsla.indirectSh.toFixed(1)} sh)</span>
+            <span>Direct: ${st.stealth ? `${tslaDirectPctOfTotal.toFixed(2)}%` : `${fmtUsd(lt.tsla.direct, 0)} (${lt.tsla.directSh.toLocaleString('en-US',{maximumFractionDigits:1})} sh)`}</span>
+            <span>BPTRX: ${st.stealth ? `+${tslaIndPctOfTotal.toFixed(2)}%` : `+${fmtUsd(lt.tsla.indirect, 0)} (~${lt.tsla.indirectSh.toFixed(1)} sh)`}</span>
           </div>
         </div>
 
         <div class="flex-between" style="font-size:12px">
           <span class="muted">BPTRX Ex-SpaceX/Tesla (${lt.w.otherNetPct.toFixed(1)}% NAV net of ${lt.w.levPct.toFixed(1)}% lev)</span>
-          <span class="mono num" style="font-weight:600">${fmtUsd(lt.bpOtherVal, 0)}</span>
+          <span class="mono num" style="font-weight:600">${st.stealth ? `${(total ? lt.bpOtherVal / total * 100 : 0).toFixed(1)}%` : fmtUsd(lt.bpOtherVal, 0)}</span>
         </div>
 
         <details class="lt-details" ${wasOpen ? 'open' : ''}>
@@ -2254,9 +2298,9 @@
         const merged = [];
         items.forEach(h => {
           if (h.symbol === 'SPCX') {
-            merged.push({ ...h, name: `SpaceX (Direct + BPTRX)`, value: lt.spcx.total, weight: total ? lt.spcx.total / total * 100 : 0, subNote: `+${fmtUsd(lt.spcx.indirect, 0)} via BPTRX` });
+            merged.push({ ...h, name: `SpaceX (Direct + BPTRX)`, value: lt.spcx.total, weight: total ? lt.spcx.total / total * 100 : 0, subNote: st.stealth ? `+${(total ? lt.spcx.indirect / total * 100 : 0).toFixed(2)}% via BPTRX` : `+${fmtUsd(lt.spcx.indirect, 0)} via BPTRX` });
           } else if (h.symbol === 'TSLA') {
-            merged.push({ ...h, name: `Tesla (Direct + BPTRX)`, value: lt.tsla.total, weight: total ? lt.tsla.total / total * 100 : 0, subNote: `+${fmtUsd(lt.tsla.indirect, 0)} via BPTRX` });
+            merged.push({ ...h, name: `Tesla (Direct + BPTRX)`, value: lt.tsla.total, weight: total ? lt.tsla.total / total * 100 : 0, subNote: st.stealth ? `+${(total ? lt.tsla.indirect / total * 100 : 0).toFixed(2)}% via BPTRX` : `+${fmtUsd(lt.tsla.indirect, 0)} via BPTRX` });
           } else if (h.symbol === 'BPTRX') {
             if (lt.bpOtherVal > 0) {
               merged.push({ ...h, id: 'bptrx_ex', symbol: 'BPTRX-EX', name: 'BPTRX Other (MSCI, SHOP, SPOT…)', value: lt.bpOtherVal, weight: total ? lt.bpOtherVal / total * 100 : 0 });
@@ -2335,7 +2379,7 @@
       svg.innerHTML = wedges.join('') + labels.join('');
 
       const focus = st.pieFocusId ? slices.find(x => x.id === st.pieFocusId) : null;
-      document.getElementById('mPieFocus').textContent = focus ? `${focus.symbol} · ${fmtUsd(focus.value, 0)} (${focus.weight.toFixed(1)}%)` : `Total · ${fmtUsd(total, 0)}`;
+      document.getElementById('mPieFocus').textContent = focus ? (st.stealth ? `${focus.symbol} · ${focus.weight.toFixed(1)}%` : `${focus.symbol} · ${fmtUsd(focus.value, 0)} (${focus.weight.toFixed(1)}%)`) : (st.stealth ? '100% Allocation' : `Total · ${fmtUsd(total, 0)}`);
 
       renderLookThroughCard(items, total);
 
@@ -2350,7 +2394,7 @@
             </div>
           </div>
           <div class="flex-row mono num" style="font-size:12.5px;flex-shrink:0">
-            <span style="font-weight:600">${fmtUsd(h.value, 0)}</span>
+            <span style="font-weight:600">${maskUsdShort(h.value)}</span>
             <span class="pct-badge">${h.weight.toFixed(1)}%</span>
           </div>
         </div>`).join('');
@@ -2377,7 +2421,7 @@
 
     function renderEditTab() {
       const { items, total } = enriched();
-      document.getElementById('mEditTotal').textContent = fmtUsd(total, 0);
+      document.getElementById('mEditTotal').textContent = maskUsdShort(total);
       updateCloudUI();
       document.getElementById('mEditList').innerHTML = items.map(h => `
         <div class="card edit-card">
@@ -2390,7 +2434,7 @@
               </div>
             </div>
             <div style="text-align:right">
-              <div data-ev="${h.id}" class="mono num" style="font-weight:700;font-size:14px">${fmtUsd(h.value, 0)}</div>
+              <div data-ev="${h.id}" class="mono num" style="font-weight:700;font-size:14px">${maskUsdShort(h.value)}</div>
               <button data-mdel="${h.id}" class="mono btn-danger" style="font-size:11.5px;margin-top:2px">Remove</button>
             </div>
           </div>
@@ -2398,7 +2442,7 @@
           <div class="k401-box">
             <div class="flex-between">
               <span class="mono" style="font-size:11px;font-weight:700">+ 401(k) Contribution</span>
-              <span class="mono muted" style="font-size:10.5px">Adds to ${h.shares.toFixed(2)} sh</span>
+              <span class="mono muted" style="font-size:10.5px">${st.stealth ? 'Adds to BPTRX' : `Adds to ${h.shares.toFixed(2)} sh`}</span>
             </div>
             <div class="k401-row">
               <input id="edK401Inp" class="inp mono num" type="number" inputmode="decimal" step="any" min="0" placeholder="$ contributed (or sh)" style="flex:1;padding:7px 9px" />
@@ -2412,11 +2456,11 @@
           <div class="grid-2">
             <label>
               <span class="field-lbl mono">${h.type === 'cash' ? 'Amount ($)' : 'Shares / Qty'}</span>
-              <input class="inp mono num" type="number" inputmode="decimal" step="any" min="0" value="${h.shares}" data-mqty="${h.id}" />
+              <input class="inp mono num stealth-blur" type="number" inputmode="decimal" step="any" min="0" value="${h.shares}" data-mqty="${h.id}" />
             </label>
             <label>
               <span class="field-lbl mono">Avg Cost ($)</span>
-              <input class="inp mono num" type="number" inputmode="decimal" step="any" min="0" value="${h.costBasis ?? ''}" placeholder="Optional" ${h.type === 'cash' ? 'disabled' : ''} data-mcost="${h.id}" />
+              <input class="inp mono num stealth-blur" type="number" inputmode="decimal" step="any" min="0" value="${h.costBasis ?? ''}" placeholder="Optional" ${h.type === 'cash' ? 'disabled' : ''} data-mcost="${h.id}" />
             </label>
           </div>
         </div>`).join('');
@@ -2441,10 +2485,10 @@
           if (h && !isNaN(v) && v >= 0) {
             h.shares = v; onPositionsEdited();
             const { items: ni, total: nt } = enriched();
-            document.getElementById('mEditTotal').textContent = fmtUsd(nt, 0);
+            document.getElementById('mEditTotal').textContent = maskUsdShort(nt);
             const cur = ni.find(x => x.id === h.id);
             const ev = document.querySelector(`[data-ev="${h.id}"]`);
-            if (ev && cur) ev.textContent = fmtUsd(cur.value, 0);
+            if (ev && cur) ev.textContent = maskUsdShort(cur.value);
           }
         };
       });
@@ -2836,6 +2880,7 @@
     document.querySelectorAll('.desk-nav-btn').forEach(b => { b.onclick = () => switchTab(b.dataset.dtab); });
     document.getElementById('mRefreshBtn').onclick = () => { pollOnce(true); refreshCandles(st.tf === '7D'); };
     document.getElementById('mThemeBtn').onclick = cycleTheme;
+    document.getElementById('mStealthBtn').onclick = toggleStealth;
     document.getElementById('mHdrSyncBtn').onclick = copyPrivateSyncLink;
     document.getElementById('mCopySyncBtn').onclick = copyPrivateSyncLink;
     document.getElementById('mCloudConnectBtn').onclick = async () => {
@@ -2902,6 +2947,7 @@
       else if (e.key === '3') switchTab('feeds');
       else if (e.key.toLowerCase() === 'r') { pollOnce(true); refreshCandles(st.tf === '7D'); }
       else if (e.key.toLowerCase() === 't') cycleTheme();
+      else if (e.key.toLowerCase() === 'p') toggleStealth();
     });
 
     const cv = document.getElementById('mChart');
