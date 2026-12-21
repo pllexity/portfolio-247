@@ -368,6 +368,7 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.28);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.actionable { pointer-events: auto; cursor: pointer; background: var(--up); color: #000000; }
 
     h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
     h3 { margin: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -759,6 +760,17 @@
               <div class="muted" style="font-size:11.5px">Stored locally on this device only.</div>
             </div>
 
+            <div class="card card-pad gap-col">
+              <div class="flex-between">
+                <div>
+                  <div style="font-size:13px;font-weight:600">App Updates</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v11 · Instant Cache</div>
+                </div>
+                <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
+              </div>
+              <div class="muted" style="font-size:11.5px">Pulls any newly deployed updates right into your Home Screen app without re-saving it or losing your positions.</div>
+            </div>
+
             <div class="flex-row">
               <button id="mExportBtn" class="btn-outline mono">Export JSON</button>
               <button id="mResetBtn" class="btn-outline btn-danger mono">Restore Seed</button>
@@ -1055,12 +1067,18 @@
       };
     }
 
-    function showToast(msg) {
+    function showToast(msg, onClick = null) {
       const el = document.getElementById('mToast');
       el.textContent = msg;
+      el.onclick = null;
+      el.classList.remove('actionable');
+      if (onClick) {
+        el.classList.add('actionable');
+        el.onclick = () => { el.classList.remove('show', 'actionable'); onClick(); };
+      }
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      toastTimer = setTimeout(() => { el.classList.remove('show', 'actionable'); el.onclick = null; }, onClick ? 8000 : 2400);
     }
 
     const fmtUsd = (v, d = 2) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -3004,20 +3022,60 @@
       darkMq.addEventListener('change', () => { refreshThemeCache(); renderActiveTab(); });
     }
 
+    let swReg = null;
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          swReg = reg;
+          // Check quietly for any newly deployed SW in the background
+          reg.update().catch(() => {});
+        }).catch(() => {});
+      });
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        const t = e.data?.type;
+        if (t === 'PORT_UPDATE_READY' || t === 'PORT_SW_ACTIVATED') {
+          showToast('Update ready · Tap to refresh', () => location.reload());
+        } else if (t === 'PORT_REFRESH_READY') {
+          saveLiveSnapshot(true);
+          location.reload();
+        }
       });
     }
 
-    // Boot
+    document.getElementById('mCheckUpdateBtn').onclick = async () => {
+      const btn = document.getElementById('mCheckUpdateBtn');
+      btn.textContent = 'Updating…';
+      btn.disabled = true;
+      saveLiveSnapshot(true);
+      try {
+        if (swReg) await swReg.update();
+        const ctrl = navigator.serviceWorker?.controller;
+        if (ctrl) {
+          ctrl.postMessage({ type: 'PORT_FORCE_REFRESH' });
+          // Safety fallback if SW doesn't answer within 3s
+          setTimeout(() => location.reload(), 3000);
+          return;
+        }
+        // Fallback if no SW active yet
+        await fetch('./index.html', { cache: 'no-store' });
+        location.reload();
+      } catch (e) {
+        btn.textContent = 'Refresh App';
+        btn.disabled = false;
+        showToast('Offline — using cached version');
+      }
+    };
+
+    // Instant First-Frame Boot: paint cached UI synchronously BEFORE starting network sockets/fetches
     refreshThemeCache();
     load();
     renderActiveTab();
-    startEngine();
-    fetchDailyAnchor();
-    pullFromCloud(true);
-    refreshCandles(true);
+    requestAnimationFrame(() => {
+      startEngine();
+      fetchDailyAnchor();
+      pullFromCloud(true);
+      refreshCandles(true);
+    });
     setInterval(fetchDailyAnchor, 3600000);
   </script>
 </body>
