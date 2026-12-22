@@ -189,6 +189,25 @@
     .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 11px; min-width: 0; }
     .stat-k { font-size: 11px; color: var(--muted); }
     .stat-v { font-size: 13px; font-weight: 600; margin-top: 3px; }
+    .xsim-btn {
+      text-align: left; width: 100%; cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, transform 100ms ease;
+    }
+    .xsim-btn:hover { border-color: var(--muted); }
+    .xsim-btn:active { transform: scale(0.97); }
+    .xsim-btn[data-active="true"] {
+      border-color: var(--up);
+      background: color-mix(in srgb, var(--up) 11%, var(--card));
+    }
+    .xsim-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .xsim-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--muted);
+    }
+    .xsim-btn[data-active="true"] .xsim-dot {
+      background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 25%, transparent);
+    }
 
     /* Pills */
     .sec-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -591,10 +610,10 @@
               <div class="stat-k">Cash Reserve</div>
               <div id="mCashVal" class="stat-v mono num">$0</div>
             </div>
-            <div class="stat-box">
-              <div class="stat-k">SPCX + TSLA</div>
-              <div id="mMuskVal" class="stat-v mono num">--</div>
-            </div>
+            <button type="button" id="mXSimBtn" class="stat-box xsim-btn" data-active="false" aria-pressed="false" title="Combine SpaceX + Tesla into single X line item">
+              <div class="stat-k flex-between"><span>X Sim</span><span class="xsim-dot"></span></div>
+              <div id="mXSimVal" class="stat-v mono num">Off</div>
+            </button>
             <div class="stat-box desk-only">
               <div id="mFourthK" class="stat-k">Live NAV</div>
               <div id="mFourthV" class="stat-v mono num">--</div>
@@ -802,7 +821,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v14 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v15 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -896,12 +915,13 @@
     const THEME_KEY = 'antigravity_theme_v1';
     const CLOUD_KEY = 'port_cloud_sync_v1';
     const STEALTH_KEY = 'port_stealth_v1';
+    const XSIM_KEY = 'port_xsim_v1';
     const COLORS = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'];
     let svgUid = 0;
 
     function getLogoSpec(sym) {
       const s = String(sym || '').toUpperCase();
-      if (s === 'SPCX') {
+      if (s === 'SPCX' || s === 'X') {
         return {
           bg: '#05070A',
           rim: '#263040',
@@ -1046,6 +1066,7 @@
       sheetRange: '24H',
       themeMode: 'auto',
       stealth: false,
+      xSim: false,
       pollMs: 3000,
       adjustGoogBasis: true,
       liveBptrxEst: true,
@@ -1110,6 +1131,95 @@
       applyStealth(!st.stealth, true);
       renderActiveTab();
       showToast(st.stealth ? 'Stealth Mode On' : 'Stealth Mode Off');
+    }
+
+    function applyXSim(on, savePref = false) {
+      st.xSim = Boolean(on);
+      const btn = document.getElementById('mXSimBtn');
+      if (btn) {
+        btn.dataset.active = String(st.xSim);
+        btn.setAttribute('aria-pressed', String(st.xSim));
+      }
+      if (savePref) {
+        try { localStorage.setItem(XSIM_KEY, st.xSim ? '1' : '0'); } catch (e) {}
+      }
+    }
+
+    function toggleXSim() {
+      applyXSim(!st.xSim, true);
+      st.inlineEditId = null;
+      st.pieFocusId = null;
+      homeOrderKey = '';
+      if (st.sheetId === 'x_sim' || st.sheetId === 'spcx' || st.sheetId === 'tsla') closeSheet();
+      renderActiveTab();
+      showToast(st.xSim ? 'X Sim On · SpaceX + Tesla combined as X' : 'X Sim Off');
+    }
+
+    // Build display items: when X Sim is ON, merge SPCX + TSLA into single 'X' line item (or rename SPCX -> X)
+    function viewItems(items, total) {
+      if (!st.xSim) return items;
+      const spcx = items.find(x => x.symbol === 'SPCX');
+      const tsla = items.find(x => x.symbol === 'TSLA');
+      if (!spcx && !tsla) return items;
+      const out = [];
+      let inserted = false;
+      items.forEach(h => {
+        if (h.symbol === 'SPCX' || h.symbol === 'TSLA') {
+          if (inserted) return;
+          inserted = true;
+          const val = (spcx ? spcx.value : 0) + (tsla ? tsla.value : 0);
+          const chgUsd = (spcx ? spcx.chg24Usd : 0) + (tsla ? tsla.chg24Usd : 0);
+          const baseVal = val - chgUsd;
+          const chgPct = baseVal > 0 ? (chgUsd / baseVal) * 100 : 0;
+          const hasUnreal = (spcx?.unrealUsd != null) || (tsla?.unrealUsd != null);
+          const uUsd = hasUnreal ? ((spcx?.unrealUsd || 0) + (tsla?.unrealUsd || 0)) : null;
+          const uCost = (spcx?.costBasis > 0 ? spcx.costBasis * spcx.shares : 0) + (tsla?.costBasis > 0 ? tsla.costBasis * tsla.shares : 0);
+          const uPct = (uUsd != null && uCost > 0) ? (uUsd / uCost) * 100 : null;
+
+          // Build combined equity series (SPCX*sh + TSLA*sh) for scrubbable X drawer chart
+          const combineArr = (field, isHist) => {
+            const a = spcx?.[field], b = tsla?.[field];
+            const len = Math.max(a?.length || 0, b?.length || 0);
+            if (!len) return null;
+            const res = new Array(len);
+            for (let i = 0; i < len; i++) {
+              const va = spcx ? (isHist ? histPrice(spcx, a, i) : (a?.[i] ?? spcx.regPrice)) * spcx.shares : 0;
+              const vb = tsla ? (isHist ? histPrice(tsla, b, i) : (b?.[i] ?? tsla.regPrice)) * tsla.shares : 0;
+              res[i] = va + vb;
+            }
+            return res;
+          };
+
+          out.push({
+            id: 'x_sim',
+            symbol: 'X',
+            name: (spcx && tsla) ? 'SpaceX + Tesla (X Sim)' : 'SpaceX (X Sim)',
+            type: 'stock',
+            isXSim: true,
+            spcxItem: spcx || null,
+            tslaItem: tsla || null,
+            shares: 1,
+            costBasis: uCost > 0 ? uCost : null,
+            regPrice: val,
+            price: val,
+            value: val,
+            weight: total ? (val / total) * 100 : 0,
+            chg24Usd: chgUsd,
+            chg24Pct: chgPct,
+            unrealUsd: uUsd,
+            unrealPct: uPct,
+            xyzSymbol: 'xyz:SPCX',
+            coinbaseProduct: null,
+            col: spcx ? spcx.col : tsla.col,
+            s1d: combineArr('s1d', true),
+            s5d: combineArr('s5d', true),
+            s1y: combineArr('s1y', false),
+          });
+        } else {
+          out.push(h);
+        }
+      });
+      return out;
     }
 
     const maskUsd = (v, d = 2) => st.stealth ? '••••••' : fmtUsd(v, d);
@@ -1558,6 +1668,7 @@
         const tm = localStorage.getItem(THEME_KEY);
         if (tm === 'dark' || tm === 'light' || tm === 'auto') applyThemeMode(tm);
         applyStealth(localStorage.getItem(STEALTH_KEY) === '1', false);
+        applyXSim(localStorage.getItem(XSIM_KEY) === '1', false);
       } catch (e) { applyStealth(false, false); }
 
       const tok = rawHashToken();
@@ -1941,7 +2052,8 @@
 
     function renderHome(flashes = null) {
       const { items, total, dayPnl } = enriched();
-      const sorted = sortedItems(items);
+      const displaySource = viewItems(items, total);
+      const sorted = sortedItems(displaySource);
       const lt = computeLookThrough(items, total);
       const cash = items.filter(x => x.type === 'cash').reduce((a, b) => a + b.value, 0);
       const directLive = items.filter(x => x.xyzSymbol || x.coinbaseProduct || x.type === 'cash').reduce((a, b) => a + b.value, 0);
@@ -1955,7 +2067,13 @@
       pnlEl.style.color = dayPnl >= 0 ? 'var(--up)' : 'var(--down)';
       const cashPct = total ? (cash / total) * 100 : 0;
       document.getElementById('mCashVal').textContent = st.stealth ? `${cashPct.toFixed(1)}%` : fmtUsd(cash, 0);
-      document.getElementById('mMuskVal').textContent = `${lt.musk.pct.toFixed(1)}%`;
+      const xBtn = document.getElementById('mXSimBtn');
+      const xVal = document.getElementById('mXSimVal');
+      if (xBtn) { xBtn.dataset.active = String(st.xSim); xBtn.setAttribute('aria-pressed', String(st.xSim)); }
+      if (xVal) {
+        xVal.textContent = st.xSim ? `ON · ${lt.musk.pct.toFixed(1)}%` : `Off · ${lt.musk.pct.toFixed(1)}%`;
+        xVal.style.color = st.xSim ? 'var(--up)' : 'var(--fg)';
+      }
 
       const withCost = items.filter(x => x.unrealUsd != null);
       const fk = document.getElementById('mFourthK');
@@ -1978,13 +2096,13 @@
       let displayList = sorted;
       if (isEditingAny && homeOrderKey) {
         const ord = homeOrderKey.split('|');
-        const byId = new Map(items.map(x => [x.id, x]));
+        const byId = new Map(displaySource.map(x => [x.id, x]));
         const kept = ord.map(id => byId.get(id)).filter(Boolean);
-        items.forEach(x => { if (!ord.includes(x.id)) kept.push(x); });
+        displaySource.forEach(x => { if (!ord.includes(x.id)) kept.push(x); });
         displayList = kept;
       }
 
-      const modeKey = `${st.inlineEditAll ? 'A' : (st.inlineEditId || 'N')}`;
+      const modeKey = `${st.xSim ? 'X' : 'S'}:${st.inlineEditAll ? 'A' : (st.inlineEditId || 'N')}`;
       const orderKey = displayList.map(h => h.id).join('|');
       const fullKey = `${orderKey}::${modeKey}`;
       const list = document.getElementById('mHoldingsList');
@@ -1995,7 +2113,7 @@
         homeRowEls.clear();
         const frag = document.createDocumentFragment();
         displayList.forEach(h => {
-          const rowEdit = st.inlineEditAll || st.inlineEditId === h.id;
+          const rowEdit = !h.isXSim && (st.inlineEditAll || st.inlineEditId === h.id);
           const row = document.createElement('div');
           row.className = `row${rowEdit ? ' is-editing' : ''}`;
           row.dataset.hid = h.id;
@@ -2063,6 +2181,7 @@
           row.querySelectorAll('[data-qedit]').forEach(chip => {
             chip.onclick = (e) => {
               e.stopPropagation();
+              if (h.isXSim) { openSheet('x_sim'); return; }
               st.inlineEditId = h.id;
               renderHome();
               requestAnimationFrame(() => {
@@ -2132,19 +2251,21 @@
         if (!r) return;
         const pctStr = h.type === 'cash' ? 'Fixed' : fmtPct(h.chg24Pct);
         const col = h.type === 'cash' ? 'var(--muted)' : (h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)');
-        const shStr = st.stealth
-          ? (h.type === 'cash' ? 'Cash' : '••• sh')
-          : `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${h.type === 'cash' ? 'USD' : 'sh'}`;
-        const pxStr = fmtPx(h.price, h.type);
+        const shStr = h.isXSim
+          ? (st.stealth ? 'X + TSLA' : `${h.spcxItem ? h.spcxItem.shares.toLocaleString('en-US',{maximumFractionDigits:1}) + ' X' : ''}${h.spcxItem && h.tslaItem ? ' + ' : ''}${h.tslaItem ? h.tslaItem.shares.toLocaleString('en-US',{maximumFractionDigits:1}) + ' TSLA' : ''}`)
+          : (st.stealth
+              ? (h.type === 'cash' ? 'Cash' : '••• sh')
+              : `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${h.type === 'cash' ? 'USD' : 'sh'}`);
+        const pxStr = h.isXSim ? 'Combined' : fmtPx(h.price, h.type);
 
         if (r.mwt) r.mwt.textContent = `${h.weight.toFixed(1)}%`;
-        if (r.mpx) r.mpx.textContent = h.type === 'cash' ? '' : `· ${pxStr}`;
+        if (r.mpx) r.mpx.textContent = (h.type === 'cash' || h.isXSim) ? '' : `· ${pxStr}`;
         r.qchips.forEach(c => { c.textContent = shStr; });
         r.hinps.forEach(inp => { if (document.activeElement !== inp) inp.value = h.shares; });
         if (r.val) r.val.textContent = st.stealth ? '••••' : fmtUsd(h.value, 0);
         if (r.mchg) { r.mchg.textContent = pctStr; r.mchg.style.color = col; }
 
-        if (r.dpx) r.dpx.textContent = pxStr;
+        if (r.dpx) r.dpx.textContent = h.isXSim ? (h.spcxItem ? `X ${fmtPx(h.spcxItem.price,'stock')}` : pxStr) : pxStr;
         if (r.dchg) { r.dchg.textContent = pctStr; r.dchg.style.color = col; }
         if (r.dchgd) { r.dchgd.textContent = st.stealth ? '••••' : (h.type === 'cash' ? '$0' : fmtSigned(h.chg24Usd, 0)); r.dchgd.style.color = col; }
         if (r.dwt) r.dwt.textContent = `${h.weight.toFixed(1)}%`;
@@ -2153,7 +2274,7 @@
         const ft = feedTagFor(h);
         if (r.ftag) { r.ftag.textContent = ft.txt; r.ftag.className = `feed-tag mono ${ft.live ? 'live' : ''}`; }
 
-        const dir = flashes && flashes.get(h.symbol);
+        const dir = flashes && (h.isXSim ? (flashes.get('SPCX') || flashes.get('TSLA')) : flashes.get(h.symbol));
         if (dir) {
           r.el.classList.remove('tick-up', 'tick-down');
           void r.el.offsetWidth;
@@ -2200,7 +2321,7 @@
       const df = is7d ? fmt7dDate : fmt24Date;
       for (let i = 0; i < n; i++) {
         labels[i] = i === n - 1 ? 'Now · Live' : df.format(new Date(ts[i] * 1000));
-        pts[i] = i === n - 1 ? h.price : histPrice(h, srcArr, i);
+        pts[i] = i === n - 1 ? h.price : (h.isXSim ? (srcArr?.[i] ?? h.price) : histPrice(h, srcArr, i));
       }
       return { pts, labels, base: pts[0], h };
     }
@@ -2317,11 +2438,17 @@
 
         const v0 = pts[r0], v1 = pts[r1], dPx = v1 - v0, dPct = v0 ? (dPx / v0) * 100 : 0;
         const posDiff = dPx * h.shares;
-        pxEl.textContent = `${dPx >= 0 ? '+$' : '-$'}${Math.abs(dPx).toLocaleString('en-US', { minimumFractionDigits: (h.type === 'crypto' && v1 < 20) ? 4 : 2, maximumFractionDigits: (h.type === 'crypto' && v1 < 20) ? 4 : 2 })} (${fmtPct(dPct)})`;
-        pxEl.style.color = dPx >= 0 ? 'var(--up)' : 'var(--down)';
-        chgEl.textContent = st.stealth
-          ? `${fmtPx(v0, h.type)} → ${fmtPx(v1, h.type)}`
-          : `${fmtSigned(posDiff, 2)} on pos · ${fmtPx(v0, h.type)} → ${fmtPx(v1, h.type)}`;
+        if (h.isXSim) {
+          pxEl.textContent = st.stealth ? fmtPct(dPct) : `${fmtSigned(dPx, 2)} (${fmtPct(dPct)})`;
+          pxEl.style.color = dPx >= 0 ? 'var(--up)' : 'var(--down)';
+          chgEl.textContent = st.stealth ? 'Combined X range' : `${fmtUsd(v0, 0)} → ${fmtUsd(v1, 0)}`;
+        } else {
+          pxEl.textContent = `${dPx >= 0 ? '+$' : '-$'}${Math.abs(dPx).toLocaleString('en-US', { minimumFractionDigits: (h.type === 'crypto' && v1 < 20) ? 4 : 2, maximumFractionDigits: (h.type === 'crypto' && v1 < 20) ? 4 : 2 })} (${fmtPct(dPct)})`;
+          pxEl.style.color = dPx >= 0 ? 'var(--up)' : 'var(--down)';
+          chgEl.textContent = st.stealth
+            ? `${fmtPx(v0, h.type)} → ${fmtPx(v1, h.type)}`
+            : `${fmtSigned(posDiff, 2)} on pos · ${fmtPx(v0, h.type)} → ${fmtPx(v1, h.type)}`;
+        }
         chgEl.style.color = dPx >= 0 ? 'var(--up)' : 'var(--down)';
         return;
       }
@@ -2354,7 +2481,7 @@
 
       const vShow = pts[act], dPx = vShow - base, dPct = base ? (dPx / base) * 100 : 0;
       const posDiff = dPx * h.shares;
-      pxEl.textContent = fmtPx(vShow, h.type);
+      pxEl.textContent = h.isXSim ? (st.stealth ? '••••••' : fmtUsd(vShow, 2)) : fmtPx(vShow, h.type);
       if (st.shScrubIdx != null) {
         chgEl.textContent = h.type === 'cash'
           ? `Fixed $1.00 · ${labels[act]}`
@@ -2492,7 +2619,8 @@
     }
     function updateSheetContent(id, resetInputs = false) {
       const { items, total } = enriched();
-      const h = items.find(x => x.id === id);
+      const vItems = viewItems(items, total);
+      const h = vItems.find(x => x.id === id) || items.find(x => x.id === id);
       if (!h) { closeSheet(); return; }
       const ft = feedTagFor(h);
 
@@ -2507,11 +2635,19 @@
         ? `<div class="sheet-stat"><div class="stat-k">Unrealized P&amp;L</div><div class="stat-v mono num" style="color:${h.unrealUsd >= 0 ? 'var(--up)' : 'var(--down)'}">${st.stealth ? fmtPct(h.unrealPct) : `${fmtSigned(h.unrealUsd, 0)} (${fmtPct(h.unrealPct)})`}</div></div>`
         : `<div class="sheet-stat"><div class="stat-k">Avg Cost Basis</div><div class="stat-v mono muted">Not set</div></div>`;
 
-      document.getElementById('shStats').innerHTML = `
-        <div class="sheet-stat"><div class="stat-k">Position Value</div><div class="stat-v mono num">${maskUsd(h.value, 2)}</div></div>
-        <div class="sheet-stat"><div class="stat-k">Portfolio Share</div><div class="stat-v mono num">${h.weight.toFixed(2)}%</div></div>
-        <div class="sheet-stat"><div class="stat-k">${h.type === 'cash' ? 'Balance' : 'Shares / Tokens'}</div><div class="stat-v mono num">${st.stealth ? '•••' : h.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div></div>
-        ${unrealBlock}`;
+      if (h.isXSim) {
+        document.getElementById('shStats').innerHTML = `
+          <div class="sheet-stat"><div class="stat-k">Combined X Value</div><div class="stat-v mono num">${maskUsd(h.value, 2)}</div></div>
+          <div class="sheet-stat"><div class="stat-k">Portfolio Share</div><div class="stat-v mono num">${h.weight.toFixed(2)}%</div></div>
+          <div class="sheet-stat"><div class="stat-k">X (SpaceX) · ${h.spcxItem ? fmtPx(h.spcxItem.price, 'stock') : '--'}</div><div class="stat-v mono num">${h.spcxItem ? maskUsdShort(h.spcxItem.value) : '--'}</div></div>
+          <div class="sheet-stat"><div class="stat-k">Tesla · ${h.tslaItem ? fmtPx(h.tslaItem.price, 'stock') : '--'}</div><div class="stat-v mono num">${h.tslaItem ? maskUsdShort(h.tslaItem.value) : '--'}</div></div>`;
+      } else {
+        document.getElementById('shStats').innerHTML = `
+          <div class="sheet-stat"><div class="stat-k">Position Value</div><div class="stat-v mono num">${maskUsd(h.value, 2)}</div></div>
+          <div class="sheet-stat"><div class="stat-k">Portfolio Share</div><div class="stat-v mono num">${h.weight.toFixed(2)}%</div></div>
+          <div class="sheet-stat"><div class="stat-k">${h.type === 'cash' ? 'Balance' : 'Shares / Tokens'}</div><div class="stat-v mono num">${st.stealth ? '•••' : h.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div></div>
+          ${unrealBlock}`;
+      }
 
       const extra = document.getElementById('shBptrxExtra');
       if (h.symbol === 'BPTRX') {
@@ -2578,21 +2714,45 @@
 
       const qInp = document.getElementById('shQuickQty');
       const cInp = document.getElementById('shQuickCost');
-      document.getElementById('shQtyLbl').textContent = h.type === 'cash' ? 'Amount ($)' : 'Shares / Qty';
-      cInp.disabled = h.type === 'cash';
-      if (resetInputs) {
-        qInp.value = h.shares;
-        cInp.value = h.costBasis ?? '';
+      const cLbl = cInp.previousElementSibling;
+      if (h.isXSim) {
+        document.getElementById('shQtyLbl').textContent = 'X (SpaceX) Shares';
+        if (cLbl) cLbl.textContent = 'TSLA Shares';
+        cInp.disabled = !h.tslaItem;
+        cInp.placeholder = 'TSLA shares';
+        if (resetInputs) {
+          qInp.value = h.spcxItem ? h.spcxItem.shares : '';
+          cInp.value = h.tslaItem ? h.tslaItem.shares : '';
+        }
+        qInp.oninput = (e) => {
+          const raw = st.holdings.find(x => x.symbol === 'SPCX');
+          const v = parseFloat(e.target.value);
+          if (raw && !isNaN(v) && v >= 0) { raw.shares = v; onPositionsEdited(); renderActiveTab(); }
+        };
+        cInp.oninput = (e) => {
+          const raw = st.holdings.find(x => x.symbol === 'TSLA');
+          const v = parseFloat(e.target.value);
+          if (raw && !isNaN(v) && v >= 0) { raw.shares = v; onPositionsEdited(); renderActiveTab(); }
+        };
+      } else {
+        document.getElementById('shQtyLbl').textContent = h.type === 'cash' ? 'Amount ($)' : 'Shares / Qty';
+        if (cLbl) cLbl.textContent = 'Avg Cost ($)';
+        cInp.disabled = h.type === 'cash';
+        cInp.placeholder = 'Optional';
+        if (resetInputs) {
+          qInp.value = h.shares;
+          cInp.value = h.costBasis ?? '';
+        }
+        qInp.oninput = (e) => {
+          const raw = st.holdings.find(x => x.id === h.id);
+          const v = parseFloat(e.target.value);
+          if (raw && !isNaN(v) && v >= 0) { raw.shares = v; onPositionsEdited(); renderActiveTab(); }
+        };
+        cInp.oninput = (e) => {
+          const raw = st.holdings.find(x => x.id === h.id);
+          if (raw) { raw.costBasis = e.target.value === '' ? null : parseFloat(e.target.value); onPositionsEdited(); renderActiveTab(); }
+        };
       }
-      qInp.oninput = (e) => {
-        const raw = st.holdings.find(x => x.id === h.id);
-        const v = parseFloat(e.target.value);
-        if (raw && !isNaN(v) && v >= 0) { raw.shares = v; onPositionsEdited(); renderActiveTab(); }
-      };
-      cInp.oninput = (e) => {
-        const raw = st.holdings.find(x => x.id === h.id);
-        if (raw) { raw.costBasis = e.target.value === '' ? null : parseFloat(e.target.value); onPositionsEdited(); renderActiveTab(); }
-      };
 
       document.getElementById('shEditBtn').onclick = () => {
         closeSheet();
@@ -2667,7 +2827,7 @@
 
         <div class="lt-row">
           <div class="flex-between">
-            <div class="flex-row">${getLogoSvg('SPCX', 22)}<span class="mono" style="font-weight:700;font-size:13px">SpaceX</span><span class="lt-tag mono">+${spcxIndPctOfTotal.toFixed(2)}% via BPTRX</span></div>
+            <div class="flex-row">${getLogoSvg('SPCX', 22)}<span class="mono" style="font-weight:700;font-size:13px">${st.xSim ? 'X (SpaceX)' : 'SpaceX'}</span><span class="lt-tag mono">+${spcxIndPctOfTotal.toFixed(2)}% via BPTRX</span></div>
             <div class="mono num" style="font-weight:700;font-size:13px">${st.stealth ? `${lt.spcx.pct.toFixed(1)}%` : `${fmtUsd(lt.spcx.total, 0)} <span class="muted">(${lt.spcx.pct.toFixed(1)}%)</span>`}</div>
           </div>
           <div class="lt-bar">
@@ -2750,10 +2910,19 @@
       let slices;
 
       if (st.pieMode === 'lookthrough') {
-        document.getElementById('mPieEyebrow').textContent = 'True Look-Through Share';
+        document.getElementById('mPieEyebrow').textContent = st.xSim ? 'X Sim Look-Through Share' : 'True Look-Through Share';
         const merged = [];
+        let xInserted = false;
         items.forEach(h => {
-          if (h.symbol === 'SPCX') {
+          if (st.xSim && (h.symbol === 'SPCX' || h.symbol === 'TSLA')) {
+            if (xInserted) return;
+            xInserted = true;
+            merged.push({
+              ...h, id: 'x_sim_lt', symbol: 'X', name: 'X (SpaceX + Tesla · Direct + BPTRX)',
+              value: lt.musk.total, weight: total ? lt.musk.total / total * 100 : 0,
+              subNote: st.stealth ? `+${(total ? lt.musk.indirect / total * 100 : 0).toFixed(2)}% via BPTRX` : `+${fmtUsd(lt.musk.indirect, 0)} via BPTRX`
+            });
+          } else if (h.symbol === 'SPCX') {
             merged.push({ ...h, name: `SpaceX (Direct + BPTRX)`, value: lt.spcx.total, weight: total ? lt.spcx.total / total * 100 : 0, subNote: st.stealth ? `+${(total ? lt.spcx.indirect / total * 100 : 0).toFixed(2)}% via BPTRX` : `+${fmtUsd(lt.spcx.indirect, 0)} via BPTRX` });
           } else if (h.symbol === 'TSLA') {
             merged.push({ ...h, name: `Tesla (Direct + BPTRX)`, value: lt.tsla.total, weight: total ? lt.tsla.total / total * 100 : 0, subNote: st.stealth ? `+${(total ? lt.tsla.indirect / total * 100 : 0).toFixed(2)}% via BPTRX` : `+${fmtUsd(lt.tsla.indirect, 0)} via BPTRX` });
@@ -2780,8 +2949,8 @@
           return { ...d, value: v, weight: total ? (v / total) * 100 : 0, isClass: true };
         }).filter(s => s.value > 0).sort((a, b) => b.value - a.value);
       } else {
-        document.getElementById('mPieEyebrow').textContent = 'Direct Holdings Share';
-        slices = items.slice().sort((a, b) => b.value - a.value);
+        document.getElementById('mPieEyebrow').textContent = st.xSim ? 'X Sim Allocation' : 'Direct Holdings Share';
+        slices = viewItems(items, total).slice().sort((a, b) => b.value - a.value);
       }
 
       const svg = document.getElementById('mPieSvg');
@@ -2845,7 +3014,7 @@
             <span class="swatch" style="background:var(${h.col})"></span>
             ${h.isClass ? '' : getLogoSvg(h.symbol, 24)}
             <div style="min-width:0">
-              <div class="mono" style="font-weight:700;font-size:13px">${h.symbol === 'BPTRX-EX' ? 'BPTRX (Ex-SPCX/TSLA)' : h.symbol}</div>
+              <div class="mono" style="font-weight:700;font-size:13px">${h.symbol === 'BPTRX-EX' ? (st.xSim ? 'BPTRX (Ex-X)' : 'BPTRX (Ex-SPCX/TSLA)') : h.symbol}</div>
               <div class="muted trunc" style="font-size:11.5px">${h.subNote || h.name}</div>
             </div>
           </div>
@@ -2885,7 +3054,7 @@
             <div class="flex-row">
               ${getLogoSvg(h.symbol, 28)}
               <div>
-                <div class="mono" style="font-weight:700;font-size:14px">${h.symbol} <span class="muted" style="font-weight:400;font-size:12px">${fmtPx(h.price, h.type)}</span></div>
+                <div class="mono" style="font-weight:700;font-size:14px">${(st.xSim && h.symbol === 'SPCX') ? 'X' : h.symbol} <span class="muted" style="font-weight:400;font-size:12px">${fmtPx(h.price, h.type)}</span></div>
                 <div class="muted" style="font-size:12px">${h.name}</div>
               </div>
             </div>
@@ -3337,6 +3506,7 @@
     document.getElementById('mRefreshBtn').onclick = () => { pollOnce(true); refreshCandles(st.tf === '7D'); };
     document.getElementById('mThemeBtn').onclick = cycleTheme;
     document.getElementById('mStealthBtn').onclick = toggleStealth;
+    document.getElementById('mXSimBtn').onclick = toggleXSim;
     document.getElementById('mHdrSyncBtn').onclick = copyPrivateSyncLink;
     document.getElementById('mCopySyncBtn').onclick = copyPrivateSyncLink;
     document.getElementById('mCloudConnectBtn').onclick = async () => {
