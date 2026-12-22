@@ -2,7 +2,10 @@ name: Daily BPTRX NAV Re-Anchor
 
 on:
   schedule:
-    # Weekdays at 6:35 PM ET (23:35 UTC) and 8:35 PM ET (01:35 UTC) after mutual fund NAVs settle
+    # Weekdays: 9:45 AM ET (14:45 UTC) open calibration, 4:15 PM ET (21:15 UTC) close,
+    # and 6:35 PM / 8:35 PM ET (23:35 / 01:35 UTC) after mutual fund NAVs settle
+    - cron: "45 14 * * 1-5"
+    - cron: "15 21 * * 1-5"
     - cron: "35 23 * * 1-5"
     - cron: "35 1 * * 2-6"
   workflow_dispatch:
