@@ -530,7 +530,7 @@
                 </div>
               </div>
               <div class="desk-only mono muted" style="text-align:right;font-size:11.5px;line-height:1.5">
-                <div>Hover chart to scrub</div>
+                <div>Hover to scrub · Drag for range</div>
                 <div id="mDeskClock">--</div>
               </div>
             </div>
@@ -768,7 +768,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v12 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v13 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -1022,6 +1022,7 @@
       livePrices: {},
       ws: { xyz: 'idle', cb: 'idle', rest: 'idle' },
       scrubIdx: null,
+      scrubRange: null,
       pieFocusId: null,
       sheetId: null,
       k401Mode: 'usd', // 'usd' | 'sh'
@@ -1753,7 +1754,11 @@
       const pad = { t: 24, r: 10, b: 10, l: 4 };
       const pW = W - pad.l - pad.r, pH = H - pad.t - pad.b;
 
-      const isUp = vals[n - 1] >= base;
+      const hasRange = Array.isArray(st.scrubRange) && st.scrubRange.length === 2;
+      const r0 = hasRange ? Math.max(0, Math.min(n - 1, Math.min(st.scrubRange[0], st.scrubRange[1]))) : 0;
+      const r1 = hasRange ? Math.max(0, Math.min(n - 1, Math.max(st.scrubRange[0], st.scrubRange[1]))) : n - 1;
+
+      const isUp = hasRange ? (vals[r1] >= vals[r0]) : (vals[n - 1] >= base);
       const col = isUp ? theme.up : theme.down;
       document.documentElement.style.setProperty('--tf-accent', col);
 
@@ -1769,34 +1774,39 @@
 
       ctx.clearRect(0, 0, W, H);
 
-      const by = Math.round(yAt(base)) + 0.5;
+      const refY = hasRange ? vals[r0] : base;
+      const by = Math.round(yAt(refY)) + 0.5;
       ctx.save();
       ctx.strokeStyle = theme.muted; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.2; ctx.setLineDash([2, 4]);
       ctx.beginPath(); ctx.moveTo(pad.l, by); ctx.lineTo(W - pad.r, by); ctx.stroke();
       ctx.restore();
 
       const act = st.scrubIdx != null ? Math.min(n - 1, st.scrubIdx) : n - 1;
+      const gStart = hasRange ? r0 : 0;
+      const gEnd = hasRange ? r1 : act;
 
       try {
-        ctx.save();
-        const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + pH);
-        grad.addColorStop(0, col);
-        grad.addColorStop(1, 'transparent');
-        ctx.globalAlpha = 0.09;
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(xAt(0), pad.t + pH);
-        for (let i = 0; i <= act; i++) ctx.lineTo(xAt(i), yAt(vals[i]));
-        ctx.lineTo(xAt(act), pad.t + pH);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+        if (gEnd > gStart) {
+          ctx.save();
+          const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + pH);
+          grad.addColorStop(0, col);
+          grad.addColorStop(1, 'transparent');
+          ctx.globalAlpha = hasRange ? 0.14 : 0.09;
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(xAt(gStart), pad.t + pH);
+          for (let i = gStart; i <= gEnd; i++) ctx.lineTo(xAt(i), yAt(vals[i]));
+          ctx.lineTo(xAt(gEnd), pad.t + pH);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
       } catch (e) {}
 
-      const drawSeg = (a, b, alpha) => {
+      const drawSeg = (a, b, alpha, lw = 2.25) => {
         if (b <= a) return;
         ctx.save();
-        ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = 2.25;
+        ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = lw;
         ctx.lineJoin = 'round'; ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(xAt(a), yAt(vals[a]));
@@ -1805,6 +1815,51 @@
         ctx.restore();
       };
 
+      const dotBg = isDesktop() ? theme.card : theme.bg;
+      const totalEl = document.getElementById('mTotal');
+      const dEl = document.getElementById('mDelta');
+      const subEl = document.getElementById('mDeltaSub');
+
+      if (hasRange) {
+        drawSeg(0, r0, 0.22, 2.0);
+        drawSeg(r0, r1, 1, 2.6);
+        drawSeg(r1, n - 1, 0.22, 2.0);
+
+        const x0 = xAt(r0), y0 = yAt(vals[r0]);
+        const x1 = xAt(r1), y1 = yAt(vals[r1]);
+
+        ctx.save();
+        ctx.strokeStyle = theme.muted; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(x0) + 0.5, pad.t - 4); ctx.lineTo(Math.round(x0) + 0.5, pad.t + pH);
+        ctx.moveTo(Math.round(x1) + 0.5, pad.t - 4); ctx.lineTo(Math.round(x1) + 0.5, pad.t + pH);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const spanTxt = `${labels[r0]} → ${labels[r1]}`;
+        const tw = ctx.measureText(spanTxt).width;
+        const midX = (x0 + x1) / 2;
+        const tx = Math.max(pad.l + tw / 2, Math.min(W - pad.r - tw / 2, midX));
+        ctx.fillStyle = theme.fg; ctx.globalAlpha = 0.85; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(spanTxt, tx, 3);
+        ctx.globalAlpha = 1;
+
+        [[x0, y0], [x1, y1]].forEach(([px, py]) => {
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 5.4, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = dotBg; ctx.lineWidth = 2.2; ctx.stroke();
+        });
+
+        const v0 = vals[r0], v1 = vals[r1], diff = v1 - v0, pct = v0 ? (diff / v0) * 100 : 0;
+        totalEl.textContent = st.stealth ? fmtPct(pct) : fmtSigned(diff, 2);
+        totalEl.style.color = diff >= 0 ? 'var(--up)' : 'var(--down)';
+        dEl.textContent = st.stealth ? 'Selected range' : `${fmtPct(pct)} · ${fmtUsd(v0, 0)} → ${fmtUsd(v1, 0)}`;
+        dEl.style.color = diff >= 0 ? 'var(--up)' : 'var(--down)';
+        subEl.textContent = spanTxt;
+        return;
+      }
+
+      totalEl.style.color = '';
       if (st.scrubIdx != null) {
         drawSeg(0, act, 1);
         drawSeg(act, n - 1, 0.24);
@@ -1822,7 +1877,7 @@
         ctx.fillText(txt, tx, 3);
 
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(hx, hy, 5.2, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = isDesktop() ? theme.card : theme.bg; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.strokeStyle = dotBg; ctx.lineWidth = 2.2; ctx.stroke();
       } else {
         drawSeg(0, n - 1, 1);
         const lx = xAt(n - 1), ly = yAt(vals[n - 1]);
@@ -1831,12 +1886,11 @@
       }
 
       const vShow = vals[act], diff = vShow - base, pct = base ? (diff / base) * 100 : 0;
-      document.getElementById('mTotal').textContent = st.stealth ? '••••••' : fmtUsd(vShow, 2);
-      const dEl = document.getElementById('mDelta');
+      totalEl.textContent = st.stealth ? '••••••' : fmtUsd(vShow, 2);
       dEl.textContent = st.stealth ? `${fmtPct(pct)}` : `${fmtSigned(diff, 2)} (${fmtPct(pct)})`;
       dEl.style.color = diff >= 0 ? 'var(--up)' : 'var(--down)';
       const tfNames = { '24H': 'Past 24 hours', '7D': 'Past 7 days', '1M': 'Past month', '3M': 'Past 3 months', '6M': 'Past 6 months', '1Y': 'Past year' };
-      document.getElementById('mDeltaSub').textContent = st.scrubIdx != null ? labels[act] : tfNames[st.tf];
+      subEl.textContent = st.scrubIdx != null ? labels[act] : tfNames[st.tf];
     }
 
     function sortedItems(items) {
@@ -2905,7 +2959,7 @@
 
     document.querySelectorAll('#mTfBar button').forEach(b => {
       b.onclick = () => {
-        st.tf = b.dataset.tf; st.scrubIdx = null; seriesDirty = true;
+        st.tf = b.dataset.tf; st.scrubIdx = null; st.scrubRange = null; seriesDirty = true;
         document.querySelectorAll('#mTfBar button').forEach(x => { x.dataset.active = String(x === b); });
         drawChart();
       };
@@ -2951,68 +3005,138 @@
     });
 
     const cv = document.getElementById('mChart');
-    let activePointerId = null;
+    let mouseDragStartIdx = null;
     let lastTouchAt = 0;
     let rafScrubId = 0;
+
+    function clientXToIdx(clientX) {
+      const sc = ensureSeries();
+      if (!sc.vals.length) return null;
+      const r = cv.getBoundingClientRect();
+      if (r.width < 15) return null;
+      return Math.round(Math.max(0, Math.min(1, (clientX - r.left - 4) / (r.width - 14))) * (sc.vals.length - 1));
+    }
+
+    function scheduleScrubDraw() {
+      if (!rafScrub) {
+        rafScrub = true;
+        rafScrubId = requestAnimationFrame(() => {
+          rafScrub = false;
+          rafScrubId = 0;
+          if (st.scrubIdx != null || st.scrubRange != null) drawChart();
+        });
+      }
+    }
 
     function clearScrub() {
       if (rafScrubId) { cancelAnimationFrame(rafScrubId); rafScrubId = 0; }
       rafScrub = false;
-      activePointerId = null;
-      if (st.scrubIdx != null) {
+      mouseDragStartIdx = null;
+      if (st.scrubIdx != null || st.scrubRange != null) {
         st.scrubIdx = null;
+        st.scrubRange = null;
         drawChart();
       }
     }
 
-    const handleScrub = (clientX) => {
-      const sc = ensureSeries();
-      if (!sc.vals.length) return;
-      const r = cv.getBoundingClientRect();
-      const idx = Math.round(Math.max(0, Math.min(1, (clientX - r.left - 4) / (r.width - 14))) * (sc.vals.length - 1));
-      if (idx !== st.scrubIdx) {
-        st.scrubIdx = idx;
-        if (!rafScrub) {
-          rafScrub = true;
-          rafScrubId = requestAnimationFrame(() => {
-            rafScrub = false;
-            rafScrubId = 0;
-            if (st.scrubIdx != null) drawChart();
-          });
+    function applyTouches(touchList) {
+      const len = touchList ? touchList.length : 0;
+      if (len >= 2) {
+        const i0 = clientXToIdx(touchList[0].clientX);
+        const i1 = clientXToIdx(touchList[1].clientX);
+        if (i0 == null || i1 == null) return;
+        const a = Math.min(i0, i1), b = Math.max(i0, i1);
+        if (!st.scrubRange || st.scrubRange[0] !== a || st.scrubRange[1] !== b) {
+          st.scrubIdx = null;
+          st.scrubRange = [a, b];
+          scheduleScrubDraw();
         }
+      } else if (len === 1) {
+        const i0 = clientXToIdx(touchList[0].clientX);
+        if (i0 == null) return;
+        if (st.scrubRange != null || st.scrubIdx !== i0) {
+          st.scrubRange = null;
+          st.scrubIdx = i0;
+          scheduleScrubDraw();
+        }
+      } else {
+        clearScrub();
       }
-    };
+    }
 
+    // Native iOS Multi-Touch (1-finger scrub + 2-finger Robinhood range scrub) with pinch-zoom suppression
+    cv.addEventListener('touchstart', (e) => {
+      lastTouchAt = Date.now();
+      e.preventDefault();
+      applyTouches(e.touches);
+    }, { passive: false });
+    cv.addEventListener('touchmove', (e) => {
+      lastTouchAt = Date.now();
+      e.preventDefault();
+      applyTouches(e.touches);
+    }, { passive: false });
+    cv.addEventListener('touchend', (e) => {
+      lastTouchAt = Date.now();
+      applyTouches(e.touches);
+    }, { passive: true });
+    cv.addEventListener('touchcancel', () => {
+      lastTouchAt = Date.now();
+      clearScrub();
+    }, { passive: true });
+    cv.addEventListener('gesturestart', (e) => { e.preventDefault(); }, { passive: false });
+    cv.addEventListener('gesturechange', (e) => { e.preventDefault(); }, { passive: false });
+
+    // Desktop Mouse: hover for single point, click-and-drag for two-point range scrub
     cv.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse') {
-        lastTouchAt = Date.now();
-        activePointerId = e.pointerId;
-        try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-      handleScrub(e.clientX);
+      if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < 900) return;
+      const idx = clientXToIdx(e.clientX);
+      if (idx == null) return;
+      mouseDragStartIdx = idx;
+      st.scrubIdx = idx;
+      st.scrubRange = null;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      scheduleScrubDraw();
     });
     cv.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse') {
-        // Ignore iOS Safari synthetic mousemove events fired after touchend
-        if (Date.now() - lastTouchAt < 900) return;
-        handleScrub(e.clientX);
-      } else if (activePointerId === e.pointerId) {
-        lastTouchAt = Date.now();
-        handleScrub(e.clientX);
+      if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < 900) return;
+      const idx = clientXToIdx(e.clientX);
+      if (idx == null) return;
+      if (mouseDragStartIdx != null) {
+        if (idx !== mouseDragStartIdx) {
+          const a = Math.min(mouseDragStartIdx, idx), b = Math.max(mouseDragStartIdx, idx);
+          if (!st.scrubRange || st.scrubRange[0] !== a || st.scrubRange[1] !== b) {
+            st.scrubIdx = null;
+            st.scrubRange = [a, b];
+            scheduleScrubDraw();
+          }
+        }
+      } else if (idx !== st.scrubIdx) {
+        st.scrubRange = null;
+        st.scrubIdx = idx;
+        scheduleScrubDraw();
       }
     });
     cv.addEventListener('pointerup', (e) => {
-      if (e.pointerType !== 'mouse') { lastTouchAt = Date.now(); clearScrub(); }
+      if (e.pointerType !== 'mouse' || mouseDragStartIdx == null) return;
+      mouseDragStartIdx = null;
+      st.scrubRange = null;
+      st.scrubIdx = clientXToIdx(e.clientX);
+      drawChart();
     });
-    cv.addEventListener('pointercancel', () => { lastTouchAt = Date.now(); clearScrub(); });
-    cv.addEventListener('lostpointercapture', () => { if (activePointerId != null) clearScrub(); });
-    cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clearScrub(); });
+    cv.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse' && mouseDragStartIdx == null) clearScrub();
+    });
 
-    // Global safety nets so lifting a finger anywhere ALWAYS releases the scrub crosshair
-    window.addEventListener('pointerup', (e) => { if (activePointerId != null && e.pointerId === activePointerId) clearScrub(); });
-    window.addEventListener('touchend', () => { lastTouchAt = Date.now(); clearScrub(); }, { passive: true });
+    // Global release nets so lifting fingers anywhere NEVER leaves the chart stuck
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' && mouseDragStartIdx != null) { mouseDragStartIdx = null; clearScrub(); }
+    });
+    window.addEventListener('touchend', (e) => {
+      lastTouchAt = Date.now();
+      if (!e.touches || e.touches.length === 0) clearScrub();
+    }, { passive: true });
     window.addEventListener('touchcancel', () => { lastTouchAt = Date.now(); clearScrub(); }, { passive: true });
-    window.addEventListener('scroll', () => { if (st.scrubIdx != null) clearScrub(); }, { passive: true });
+    window.addEventListener('scroll', () => { if (st.scrubIdx != null || st.scrubRange != null) clearScrub(); }, { passive: true });
 
     document.getElementById('mAddForm').onsubmit = (e) => {
       e.preventDefault();
