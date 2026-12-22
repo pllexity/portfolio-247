@@ -211,6 +211,37 @@
     .row:last-child { border-bottom: 0; }
     .row:hover { background: color-mix(in srgb, var(--sec) 55%, transparent); }
     .row:active { background: var(--sec); }
+    .row.is-editing:active { background: transparent; }
+    .qty-chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 1px 6px; border-radius: 5px;
+      border: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent);
+      color: var(--fg); background: color-mix(in srgb, var(--sec) 55%, transparent);
+      font-size: 11.5px; line-height: 1.35; cursor: text;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .qty-chip:hover { border-color: var(--fg); background: var(--sec); }
+    .inline-qty-wrap { display: inline-flex; align-items: center; gap: 5px; }
+    .inline-qty-inp {
+      width: 92px; padding: 4px 7px; border-radius: 7px;
+      background: var(--bg); color: var(--fg); border: 1.5px solid var(--fg);
+      font-size: 16px; line-height: 1.2; text-align: right;
+    }
+    .inline-qty-inp:focus { outline: none; border-color: var(--up); }
+    .inline-qty-done {
+      padding: 4px 8px; border-radius: 7px; background: var(--fg); color: var(--bg);
+      font-size: 11.5px; font-weight: 700;
+    }
+    .edit-qty-btn {
+      padding: 4px 9px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .edit-qty-btn:hover { color: var(--fg); border-color: var(--muted); }
+    .edit-qty-btn[data-active="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .mob-sub-row { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; margin-top: 2px; }
+    .sh-chart-wrap { position: relative; height: 138px; margin-top: 12px; user-select: none; -webkit-user-select: none; touch-action: none; }
+    #shSpark { width: 100%; height: 100%; display: block; cursor: crosshair; }
     .row-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .row-r { text-align: right; flex-shrink: 0; }
     .sym-line { display: flex; align-items: center; gap: 6px; }
@@ -478,6 +509,8 @@
       .sheet-backdrop.open .sheet { transform: translateX(0); }
       .sheet-grab { display: none; }
       .inp, .sel { font-size: 14px; }
+      .inline-qty-inp { font-size: 13.5px; width: 96px; }
+      .row .mob-sub-row, .row .mob-inline-wrap { display: none !important; }
     }
   </style>
 </head>
@@ -572,6 +605,7 @@
             <div class="sec-hdr">
               <h3 class="mono">Positions</h3>
               <div class="flex-row">
+                <button id="mInlineQtyBtn" type="button" class="edit-qty-btn mono" data-active="false" title="Edit share quantities right on Home">✎ Qty</button>
                 <div id="mSortBar" class="pill-row mono">
                   <button data-sort="val" class="pill" data-active="true">Value</button>
                   <button data-sort="chg" class="pill">24H%</button>
@@ -768,7 +802,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v13 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v14 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -829,8 +863,8 @@
           <button data-shrange="1Y" class="pill">1Y</button>
         </div>
       </div>
-      <div style="height:108px;margin-top:12px">
-        <canvas id="shSpark" style="width:100%;height:100%;display:block"></canvas>
+      <div class="sh-chart-wrap">
+        <canvas id="shSpark"></canvas>
       </div>
       <div class="sheet-grid" id="shStats"></div>
 
@@ -1025,6 +1059,10 @@
       scrubRange: null,
       pieFocusId: null,
       sheetId: null,
+      shScrubIdx: null,
+      shScrubRange: null,
+      inlineEditAll: false,
+      inlineEditId: null,
       k401Mode: 'usd', // 'usd' | 'sh'
       nextPoll: Date.now() + 3000,
       lastSyncAt: 0,
@@ -1935,23 +1973,57 @@
         fv.style.color = 'var(--fg)';
       }
 
-      const orderKey = sorted.map(h => h.id).join('|');
+      const isEditingAny = st.inlineEditAll || st.inlineEditId != null;
+      // Preserve row order while user is actively editing quantities so rows never jump mid-keystroke
+      let displayList = sorted;
+      if (isEditingAny && homeOrderKey) {
+        const ord = homeOrderKey.split('|');
+        const byId = new Map(items.map(x => [x.id, x]));
+        const kept = ord.map(id => byId.get(id)).filter(Boolean);
+        items.forEach(x => { if (!ord.includes(x.id)) kept.push(x); });
+        displayList = kept;
+      }
+
+      const modeKey = `${st.inlineEditAll ? 'A' : (st.inlineEditId || 'N')}`;
+      const orderKey = displayList.map(h => h.id).join('|');
+      const fullKey = `${orderKey}::${modeKey}`;
       const list = document.getElementById('mHoldingsList');
 
-      if (orderKey !== homeOrderKey) {
+      if (fullKey !== list.dataset.renderKey) {
         homeOrderKey = orderKey;
+        list.dataset.renderKey = fullKey;
         homeRowEls.clear();
         const frag = document.createDocumentFragment();
-        sorted.forEach(h => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'row';
-          btn.dataset.hid = h.id;
+        displayList.forEach(h => {
+          const rowEdit = st.inlineEditAll || st.inlineEditId === h.id;
+          const row = document.createElement('div');
+          row.className = `row${rowEdit ? ' is-editing' : ''}`;
+          row.dataset.hid = h.id;
+          row.setAttribute('role', 'button');
+          row.tabIndex = 0;
           const ft = feedTagFor(h);
           const deskSub = h.symbol === 'BPTRX'
             ? `Baron Partners (401k · ${(getBptrxWeights(h).spcxNetPct + getBptrxWeights(h).tslaNetPct).toFixed(1)}% SPCX/TSLA)`
             : h.name;
-          btn.innerHTML = `
+
+          const mobSubHtml = rowEdit
+            ? `<div class="inline-qty-wrap mob-inline-wrap" data-stop="1" style="margin-top:3px">
+                 <input type="number" inputmode="decimal" step="any" min="0" value="${h.shares}" data-hqty="${h.id}" class="inline-qty-inp mono num stealth-blur" aria-label="${h.symbol} quantity" />
+                 ${st.inlineEditAll ? '' : `<button type="button" data-hdone="${h.id}" class="inline-qty-done mono">Done</button>`}
+               </div>`
+            : `<div class="sub-line mob-sub-row">
+                 <button type="button" class="qty-chip mono num" data-qedit="${h.id}" title="Tap to edit quantity inline"></button>
+                 <span class="trunc" data-f="mpx"></span>
+               </div>`;
+
+          const deskShHtml = rowEdit
+            ? `<div class="inline-qty-wrap" data-stop="1" style="margin-top:2px">
+                 <input type="number" inputmode="decimal" step="any" min="0" value="${h.shares}" data-hqty="${h.id}" class="inline-qty-inp mono num stealth-blur" aria-label="${h.symbol} quantity" />
+                 ${st.inlineEditAll ? '' : `<button type="button" data-hdone="${h.id}" class="inline-qty-done mono">✓</button>`}
+               </div>`
+            : `<button type="button" class="qty-chip mono num" data-qedit="${h.id}" style="margin-top:2px" title="Click to edit quantity inline"></button>`;
+
+          row.innerHTML = `
             <div class="row-l">
               ${getLogoSvg(h.symbol, 32)}
               <div style="min-width:0">
@@ -1959,13 +2031,13 @@
                   <span class="sym mono">${h.symbol}</span>
                   <span class="wt mono num mob-sub-only" data-f="mwt"></span>
                 </div>
-                <div class="sub-line trunc mob-sub-only" data-f="msub"></div>
+                ${mobSubHtml}
                 <div class="sub-line trunc desk-only">${deskSub}</div>
               </div>
             </div>
             <div class="desk-only desk-cell mono num">
               <div style="font-weight:600;font-size:13.5px" data-f="dpx"></div>
-              <div class="muted" style="font-size:11.5px" data-f="dsh"></div>
+              ${deskShHtml}
             </div>
             <div class="desk-only desk-cell mono num">
               <div style="font-weight:600;font-size:13.5px" data-f="dchg"></div>
@@ -1982,28 +2054,80 @@
             <div class="desk-only desk-feed-cell">
               <span class="feed-tag mono ${ft.live ? 'live' : ''}" data-f="ftag">${ft.txt}</span>
             </div>`;
-          btn.onclick = () => openSheet(h.id);
-          homeRowEls.set(h.id, {
-            el: btn,
-            mwt: btn.querySelector('[data-f="mwt"]'),
-            msub: btn.querySelector('[data-f="msub"]'),
-            mchg: btn.querySelector('[data-f="mchg"]'),
-            dpx: btn.querySelector('[data-f="dpx"]'),
-            dsh: btn.querySelector('[data-f="dsh"]'),
-            dchg: btn.querySelector('[data-f="dchg"]'),
-            dchgd: btn.querySelector('[data-f="dchgd"]'),
-            dwt: btn.querySelector('[data-f="dwt"]'),
-            wbar: btn.querySelector('[data-f="wbar"]'),
-            val: btn.querySelector('[data-f="val"]'),
-            ftag: btn.querySelector('[data-f="ftag"]'),
+
+          row.onclick = (e) => {
+            if (e.target.closest('[data-stop]') || e.target.closest('[data-qedit]') || e.target.closest('[data-hqty]') || e.target.closest('[data-hdone]')) return;
+            openSheet(h.id);
+          };
+
+          row.querySelectorAll('[data-qedit]').forEach(chip => {
+            chip.onclick = (e) => {
+              e.stopPropagation();
+              st.inlineEditId = h.id;
+              renderHome();
+              requestAnimationFrame(() => {
+                const inputs = Array.from(list.querySelectorAll(`[data-hqty="${h.id}"]`));
+                const vis = inputs.find(el => el.offsetParent !== null) || inputs[0];
+                if (vis) { vis.focus(); vis.select(); }
+              });
+            };
           });
-          frag.appendChild(btn);
+
+          row.querySelectorAll('[data-hqty]').forEach(inp => {
+            inp.onclick = (e) => e.stopPropagation();
+            inp.oninput = (e) => {
+              const raw = st.holdings.find(x => x.id === h.id);
+              const v = parseFloat(e.target.value);
+              if (raw && !isNaN(v) && v >= 0) {
+                raw.shares = v;
+                // Sync sibling mobile/desktop input if resized
+                row.querySelectorAll(`[data-hqty="${h.id}"]`).forEach(other => { if (other !== inp) other.value = e.target.value; });
+                onPositionsEdited();
+                drawChart();
+                renderHome();
+                if (isDesktop()) renderPie();
+              }
+            };
+            inp.onkeydown = (e) => {
+              if (e.key === 'Enter' || e.key === 'Escape') {
+                e.preventDefault();
+                inp.blur();
+                if (!st.inlineEditAll) { st.inlineEditId = null; renderHome(); }
+              }
+            };
+          });
+
+          row.querySelectorAll('[data-hdone]').forEach(db => {
+            db.onclick = (e) => {
+              e.stopPropagation();
+              st.inlineEditId = null;
+              renderHome();
+              showToast(`Updated ${h.symbol}`);
+            };
+          });
+
+          homeRowEls.set(h.id, {
+            el: row,
+            mwt: row.querySelector('[data-f="mwt"]'),
+            mpx: row.querySelector('[data-f="mpx"]'),
+            mchg: row.querySelector('[data-f="mchg"]'),
+            dpx: row.querySelector('[data-f="dpx"]'),
+            qchips: Array.from(row.querySelectorAll('[data-qedit]')),
+            hinps: Array.from(row.querySelectorAll('[data-hqty]')),
+            dchg: row.querySelector('[data-f="dchg"]'),
+            dchgd: row.querySelector('[data-f="dchgd"]'),
+            dwt: row.querySelector('[data-f="dwt"]'),
+            wbar: row.querySelector('[data-f="wbar"]'),
+            val: row.querySelector('[data-f="val"]'),
+            ftag: row.querySelector('[data-f="ftag"]'),
+          });
+          frag.appendChild(row);
         });
         list.innerHTML = '';
         list.appendChild(frag);
       }
 
-      sorted.forEach(h => {
+      displayList.forEach(h => {
         const r = homeRowEls.get(h.id);
         if (!r) return;
         const pctStr = h.type === 'cash' ? 'Fixed' : fmtPct(h.chg24Pct);
@@ -2013,24 +2137,21 @@
           : `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${h.type === 'cash' ? 'USD' : 'sh'}`;
         const pxStr = fmtPx(h.price, h.type);
 
-        r.mwt.textContent = `${h.weight.toFixed(1)}%`;
-        r.msub.textContent = st.stealth ? (h.type === 'cash' ? 'US Dollar Reserve' : pxStr) : `${shStr} · ${pxStr}`;
-        r.val.textContent = st.stealth ? '••••' : fmtUsd(h.value, 0);
-        r.mchg.textContent = pctStr;
-        r.mchg.style.color = col;
+        if (r.mwt) r.mwt.textContent = `${h.weight.toFixed(1)}%`;
+        if (r.mpx) r.mpx.textContent = h.type === 'cash' ? '' : `· ${pxStr}`;
+        r.qchips.forEach(c => { c.textContent = shStr; });
+        r.hinps.forEach(inp => { if (document.activeElement !== inp) inp.value = h.shares; });
+        if (r.val) r.val.textContent = st.stealth ? '••••' : fmtUsd(h.value, 0);
+        if (r.mchg) { r.mchg.textContent = pctStr; r.mchg.style.color = col; }
 
-        r.dpx.textContent = pxStr;
-        r.dsh.textContent = shStr;
-        r.dchg.textContent = pctStr;
-        r.dchg.style.color = col;
-        r.dchgd.textContent = st.stealth ? '••••' : (h.type === 'cash' ? '$0' : fmtSigned(h.chg24Usd, 0));
-        r.dchgd.style.color = col;
-        r.dwt.textContent = `${h.weight.toFixed(1)}%`;
-        r.wbar.style.width = `${Math.min(100, Math.max(2, h.weight)).toFixed(1)}%`;
+        if (r.dpx) r.dpx.textContent = pxStr;
+        if (r.dchg) { r.dchg.textContent = pctStr; r.dchg.style.color = col; }
+        if (r.dchgd) { r.dchgd.textContent = st.stealth ? '••••' : (h.type === 'cash' ? '$0' : fmtSigned(h.chg24Usd, 0)); r.dchgd.style.color = col; }
+        if (r.dwt) r.dwt.textContent = `${h.weight.toFixed(1)}%`;
+        if (r.wbar) r.wbar.style.width = `${Math.min(100, Math.max(2, h.weight)).toFixed(1)}%`;
 
         const ft = feedTagFor(h);
-        r.ftag.textContent = ft.txt;
-        r.ftag.className = `feed-tag mono ${ft.live ? 'live' : ''}`;
+        if (r.ftag) { r.ftag.textContent = ft.txt; r.ftag.className = `feed-tag mono ${ft.live ? 'live' : ''}`; }
 
         const dir = flashes && flashes.get(h.symbol);
         if (dir) {
@@ -2040,16 +2161,333 @@
         }
       });
 
+      const edBtn = document.getElementById('mInlineQtyBtn');
+      if (edBtn) {
+        edBtn.dataset.active = String(st.inlineEditAll);
+        edBtn.textContent = st.inlineEditAll ? 'Done' : '✎ Qty';
+      }
+
       if (st.sheetId) updateSheetContent(st.sheetId, false);
     }
 
+    let shSeriesCache = null;
+    let shCanvasSize = { w: 0, h: 0, dpr: 0 };
+    let shRafId = 0, shRafPending = false;
+    let shMouseDragStart = null;
+    let shLastTouchAt = 0;
+
+    function buildSheetSeries(h) {
+      if (h.type === 'cash') {
+        return { pts: [1, 1], labels: ['Start', 'Now · Live'], base: 1, h };
+      }
+      if (st.sheetRange === '1Y') {
+        const dates = st.dates1y && st.dates1y.length ? st.dates1y : DATA.dates1y;
+        const arr = h.s1y && h.s1y.length ? h.s1y : dates.map(() => h.regPrice);
+        const n = Math.min(dates.length, arr.length);
+        const pts = new Array(n), labels = new Array(n);
+        for (let i = 0; i < n; i++) {
+          const [y, m, d] = dates[i].split('-').map(Number);
+          labels[i] = i === n - 1 ? 'Now · Live' : fmt1yDate.format(new Date(y, m - 1, d));
+          pts[i] = i === n - 1 ? h.price : arr[i];
+        }
+        return { pts, labels, base: pts[0], h };
+      }
+      const is7d = st.sheetRange === '7D';
+      const ts = is7d ? st.times7d : st.times24h;
+      const srcArr = is7d ? h.s5d : h.s1d;
+      const n = ts.length;
+      const pts = new Array(n), labels = new Array(n);
+      const df = is7d ? fmt7dDate : fmt24Date;
+      for (let i = 0; i < n; i++) {
+        labels[i] = i === n - 1 ? 'Now · Live' : df.format(new Date(ts[i] * 1000));
+        pts[i] = i === n - 1 ? h.price : histPrice(h, srcArr, i);
+      }
+      return { pts, labels, base: pts[0], h };
+    }
+
+    function drawSheetChart() {
+      if (!shSeriesCache) return;
+      const { pts, labels, base, h } = shSeriesCache;
+      const n = pts.length;
+      const scv = document.getElementById('shSpark');
+      const sr = scv.getBoundingClientRect();
+      if (sr.width < 10 || sr.height < 10 || n < 2) return;
+
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const cw = Math.round(sr.width), ch = Math.round(sr.height);
+      if (shCanvasSize.w !== cw || shCanvasSize.h !== ch || shCanvasSize.dpr !== dpr) {
+        scv.width = Math.round(cw * dpr);
+        scv.height = Math.round(ch * dpr);
+        shCanvasSize = { w: cw, h: ch, dpr };
+      }
+      let sctx;
+      try { sctx = scv.getContext('2d', { colorSpace: 'display-p3' }) || scv.getContext('2d'); } catch (e) { sctx = scv.getContext('2d'); }
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const hasRange = Array.isArray(st.shScrubRange) && st.shScrubRange.length === 2;
+      const r0 = hasRange ? Math.max(0, Math.min(n - 1, Math.min(st.shScrubRange[0], st.shScrubRange[1]))) : 0;
+      const r1 = hasRange ? Math.max(0, Math.min(n - 1, Math.max(st.shScrubRange[0], st.shScrubRange[1]))) : n - 1;
+      const act = st.shScrubIdx != null ? Math.min(n - 1, st.shScrubIdx) : n - 1;
+
+      const isUp = h.type === 'cash' ? true : (hasRange ? pts[r1] >= pts[r0] : pts[n - 1] >= base);
+      const col = h.type === 'cash' ? theme.muted : (isUp ? theme.up : theme.down);
+
+      let mn = base, mx = base;
+      for (let i = 0; i < n; i++) {
+        if (pts[i] < mn) mn = pts[i];
+        if (pts[i] > mx) mx = pts[i];
+      }
+      const sp = (mx - mn) || (mn * 0.01) || 1;
+      mn -= sp * 0.1; mx += sp * 0.1;
+
+      const pad = { t: 20, r: 8, b: 8, l: 4 };
+      const pW = cw - pad.l - pad.r, pH = ch - pad.t - pad.b;
+      const xAt = i => pad.l + (i / (n - 1)) * pW;
+      const yAt = v => pad.t + (1 - (v - mn) / (mx - mn)) * pH;
+
+      sctx.clearRect(0, 0, cw, ch);
+
+      // Dotted baseline
+      const refVal = hasRange ? pts[r0] : base;
+      const by = Math.round(yAt(refVal)) + 0.5;
+      sctx.save();
+      sctx.strokeStyle = theme.muted; sctx.globalAlpha = 0.35; sctx.lineWidth = 1.1; sctx.setLineDash([2, 4]);
+      sctx.beginPath(); sctx.moveTo(pad.l, by); sctx.lineTo(cw - pad.r, by); sctx.stroke();
+      sctx.restore();
+
+      const gStart = hasRange ? r0 : 0;
+      const gEnd = hasRange ? r1 : act;
+      try {
+        if (gEnd > gStart && h.type !== 'cash') {
+          sctx.save();
+          const grad = sctx.createLinearGradient(0, pad.t, 0, pad.t + pH);
+          grad.addColorStop(0, col); grad.addColorStop(1, 'transparent');
+          sctx.globalAlpha = hasRange ? 0.15 : 0.10;
+          sctx.fillStyle = grad;
+          sctx.beginPath();
+          sctx.moveTo(xAt(gStart), pad.t + pH);
+          for (let i = gStart; i <= gEnd; i++) sctx.lineTo(xAt(i), yAt(pts[i]));
+          sctx.lineTo(xAt(gEnd), pad.t + pH);
+          sctx.closePath(); sctx.fill();
+          sctx.restore();
+        }
+      } catch (e) {}
+
+      const drawSeg = (a, b, alpha, lw = 2.1) => {
+        if (b <= a) return;
+        sctx.save();
+        sctx.globalAlpha = alpha; sctx.strokeStyle = col; sctx.lineWidth = lw;
+        sctx.lineJoin = 'round'; sctx.lineCap = 'round';
+        sctx.beginPath();
+        sctx.moveTo(xAt(a), yAt(pts[a]));
+        for (let i = a + 1; i <= b; i++) sctx.lineTo(xAt(i), yAt(pts[i]));
+        sctx.stroke();
+        sctx.restore();
+      };
+
+      const pxEl = document.getElementById('shPrice');
+      const chgEl = document.getElementById('shChg');
+      const rangeLabels = { '24H': 'past 24h', '7D': 'past 7 days', '1Y': 'past year' };
+
+      if (hasRange) {
+        drawSeg(0, r0, 0.22, 1.8);
+        drawSeg(r0, r1, 1, 2.4);
+        drawSeg(r1, n - 1, 0.22, 1.8);
+
+        const x0 = xAt(r0), y0 = yAt(pts[r0]);
+        const x1 = xAt(r1), y1 = yAt(pts[r1]);
+        sctx.save();
+        sctx.strokeStyle = theme.muted; sctx.globalAlpha = 0.55; sctx.lineWidth = 1;
+        sctx.beginPath();
+        sctx.moveTo(Math.round(x0) + 0.5, pad.t - 3); sctx.lineTo(Math.round(x0) + 0.5, pad.t + pH);
+        sctx.moveTo(Math.round(x1) + 0.5, pad.t - 3); sctx.lineTo(Math.round(x1) + 0.5, pad.t + pH);
+        sctx.stroke(); sctx.restore();
+
+        sctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const spanTxt = `${labels[r0]} → ${labels[r1]}`;
+        const tw = sctx.measureText(spanTxt).width;
+        const tx = Math.max(pad.l + tw / 2, Math.min(cw - pad.r - tw / 2, (x0 + x1) / 2));
+        sctx.fillStyle = theme.fg; sctx.globalAlpha = 0.85; sctx.textAlign = 'center'; sctx.textBaseline = 'top';
+        sctx.fillText(spanTxt, tx, 2); sctx.globalAlpha = 1;
+
+        [[x0, y0], [x1, y1]].forEach(([px, py]) => {
+          sctx.fillStyle = col; sctx.beginPath(); sctx.arc(px, py, 4.8, 0, Math.PI * 2); sctx.fill();
+          sctx.strokeStyle = theme.card; sctx.lineWidth = 2; sctx.stroke();
+        });
+
+        const v0 = pts[r0], v1 = pts[r1], dPx = v1 - v0, dPct = v0 ? (dPx / v0) * 100 : 0;
+        const posDiff = dPx * h.shares;
+        pxEl.textContent = `${dPx >= 0 ? '+$' : '-$'}${Math.abs(dPx).toLocaleString('en-US', { minimumFractionDigits: (h.type === 'crypto' && v1 < 20) ? 4 : 2, maximumFractionDigits: (h.type === 'crypto' && v1 < 20) ? 4 : 2 })} (${fmtPct(dPct)})`;
+        pxEl.style.color = dPx >= 0 ? 'var(--up)' : 'var(--down)';
+        chgEl.textContent = st.stealth
+          ? `${fmtPx(v0, h.type)} → ${fmtPx(v1, h.type)}`
+          : `${fmtSigned(posDiff, 2)} on pos · ${fmtPx(v0, h.type)} → ${fmtPx(v1, h.type)}`;
+        chgEl.style.color = dPx >= 0 ? 'var(--up)' : 'var(--down)';
+        return;
+      }
+
+      pxEl.style.color = '';
+      if (st.shScrubIdx != null) {
+        drawSeg(0, act, 1);
+        drawSeg(act, n - 1, 0.24);
+        const hx = xAt(act), hy = yAt(pts[act]);
+        sctx.save();
+        sctx.strokeStyle = theme.muted; sctx.globalAlpha = 0.5; sctx.lineWidth = 1;
+        sctx.beginPath(); sctx.moveTo(Math.round(hx) + 0.5, pad.t - 3); sctx.lineTo(Math.round(hx) + 0.5, pad.t + pH); sctx.stroke();
+        sctx.restore();
+
+        sctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const txt = labels[act];
+        const tw = sctx.measureText(txt).width;
+        const tx = Math.max(pad.l + tw / 2, Math.min(cw - pad.r - tw / 2, hx));
+        sctx.fillStyle = theme.muted; sctx.textAlign = 'center'; sctx.textBaseline = 'top';
+        sctx.fillText(txt, tx, 2);
+
+        sctx.fillStyle = col; sctx.beginPath(); sctx.arc(hx, hy, 4.8, 0, Math.PI * 2); sctx.fill();
+        sctx.strokeStyle = theme.card; sctx.lineWidth = 2; sctx.stroke();
+      } else {
+        drawSeg(0, n - 1, 1);
+        const lx = xAt(n - 1), ly = yAt(pts[n - 1]);
+        sctx.save(); sctx.fillStyle = col; sctx.globalAlpha = 0.24; sctx.beginPath(); sctx.arc(lx, ly, 7, 0, Math.PI * 2); sctx.fill(); sctx.restore();
+        sctx.fillStyle = col; sctx.beginPath(); sctx.arc(lx, ly, 3.2, 0, Math.PI * 2); sctx.fill();
+      }
+
+      const vShow = pts[act], dPx = vShow - base, dPct = base ? (dPx / base) * 100 : 0;
+      const posDiff = dPx * h.shares;
+      pxEl.textContent = fmtPx(vShow, h.type);
+      if (st.shScrubIdx != null) {
+        chgEl.textContent = h.type === 'cash'
+          ? `Fixed $1.00 · ${labels[act]}`
+          : (st.stealth ? `${fmtPct(dPct)} · ${labels[act]}` : `${fmtSigned(posDiff, 2)} (${fmtPct(dPct)}) · ${labels[act]}`);
+        chgEl.style.color = h.type === 'cash' ? 'var(--muted)' : (dPx >= 0 ? 'var(--up)' : 'var(--down)');
+      } else if (h.symbol === 'BPTRX' && st.liveBptrxEst && st.sheetRange === '24H') {
+        const ancDate = st.anchor?.bptrxDate ? formatShortDate(st.anchor.bptrxDate) : '';
+        const ancNav = st.anchor?.bptrxNav || h.regPrice;
+        chgEl.textContent = st.stealth
+          ? `${fmtPct(dPct)} · ${ancDate ? ancDate + ' ' : ''}NAV ${fmtPx(ancNav, 'fund')}`
+          : `${fmtSigned(posDiff, 2)} (${fmtPct(dPct)}) · ${ancDate ? ancDate + ' ' : ''}NAV ${fmtPx(ancNav, 'fund')}`;
+        chgEl.style.color = dPx >= 0 ? 'var(--up)' : 'var(--down)';
+      } else {
+        chgEl.textContent = h.type === 'cash'
+          ? 'Fixed $1.00 peg'
+          : (st.stealth ? `${fmtPct(dPct)} ${rangeLabels[st.sheetRange]}` : `${fmtSigned(posDiff, 2)} (${fmtPct(dPct)}) ${rangeLabels[st.sheetRange]}`);
+        chgEl.style.color = h.type === 'cash' ? 'var(--muted)' : (dPx >= 0 ? 'var(--up)' : 'var(--down)');
+      }
+    }
+
+    function clearSheetScrub() {
+      if (shRafId) { cancelAnimationFrame(shRafId); shRafId = 0; }
+      shRafPending = false;
+      shMouseDragStart = null;
+      if (st.shScrubIdx != null || st.shScrubRange != null) {
+        st.shScrubIdx = null;
+        st.shScrubRange = null;
+        drawSheetChart();
+      }
+    }
+
+    function scheduleSheetDraw() {
+      if (!shRafPending) {
+        shRafPending = true;
+        shRafId = requestAnimationFrame(() => {
+          shRafPending = false; shRafId = 0;
+          if (st.shScrubIdx != null || st.shScrubRange != null) drawSheetChart();
+        });
+      }
+    }
+
+    function shClientXToIdx(clientX) {
+      if (!shSeriesCache?.pts?.length) return null;
+      const scv = document.getElementById('shSpark');
+      const r = scv.getBoundingClientRect();
+      if (r.width < 15) return null;
+      return Math.round(Math.max(0, Math.min(1, (clientX - r.left - 4) / (r.width - 12))) * (shSeriesCache.pts.length - 1));
+    }
+
+    function applySheetTouches(touchList) {
+      const len = touchList ? touchList.length : 0;
+      if (len >= 2) {
+        const i0 = shClientXToIdx(touchList[0].clientX);
+        const i1 = shClientXToIdx(touchList[1].clientX);
+        if (i0 == null || i1 == null) return;
+        const a = Math.min(i0, i1), b = Math.max(i0, i1);
+        if (!st.shScrubRange || st.shScrubRange[0] !== a || st.shScrubRange[1] !== b) {
+          st.shScrubIdx = null; st.shScrubRange = [a, b]; scheduleSheetDraw();
+        }
+      } else if (len === 1) {
+        const i0 = shClientXToIdx(touchList[0].clientX);
+        if (i0 == null) return;
+        if (st.shScrubRange != null || st.shScrubIdx !== i0) {
+          st.shScrubRange = null; st.shScrubIdx = i0; scheduleSheetDraw();
+        }
+      } else {
+        clearSheetScrub();
+      }
+    }
+
+    // Wire native touch (1-finger + 2-finger range) and mouse (hover + click-drag range) on #shSpark
+    (function wireSheetChartEvents() {
+      const scv = document.getElementById('shSpark');
+      scv.addEventListener('touchstart', (e) => { shLastTouchAt = Date.now(); e.preventDefault(); applySheetTouches(e.touches); }, { passive: false });
+      scv.addEventListener('touchmove', (e) => { shLastTouchAt = Date.now(); e.preventDefault(); applySheetTouches(e.touches); }, { passive: false });
+      scv.addEventListener('touchend', (e) => { shLastTouchAt = Date.now(); applySheetTouches(e.touches); }, { passive: true });
+      scv.addEventListener('touchcancel', () => { shLastTouchAt = Date.now(); clearSheetScrub(); }, { passive: true });
+      scv.addEventListener('gesturestart', (e) => { e.preventDefault(); }, { passive: false });
+      scv.addEventListener('gesturechange', (e) => { e.preventDefault(); }, { passive: false });
+
+      scv.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || Date.now() - shLastTouchAt < 900) return;
+        const idx = shClientXToIdx(e.clientX);
+        if (idx == null) return;
+        shMouseDragStart = idx; st.shScrubIdx = idx; st.shScrubRange = null;
+        try { scv.setPointerCapture(e.pointerId); } catch (_) {}
+        scheduleSheetDraw();
+      });
+      scv.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || Date.now() - shLastTouchAt < 900) return;
+        const idx = shClientXToIdx(e.clientX);
+        if (idx == null) return;
+        if (shMouseDragStart != null) {
+          if (idx !== shMouseDragStart) {
+            const a = Math.min(shMouseDragStart, idx), b = Math.max(shMouseDragStart, idx);
+            if (!st.shScrubRange || st.shScrubRange[0] !== a || st.shScrubRange[1] !== b) {
+              st.shScrubIdx = null; st.shScrubRange = [a, b]; scheduleSheetDraw();
+            }
+          }
+        } else if (idx !== st.shScrubIdx) {
+          st.shScrubRange = null; st.shScrubIdx = idx; scheduleSheetDraw();
+        }
+      });
+      scv.addEventListener('pointerup', (e) => {
+        if (e.pointerType !== 'mouse' || shMouseDragStart == null) return;
+        shMouseDragStart = null; st.shScrubRange = null; st.shScrubIdx = shClientXToIdx(e.clientX); drawSheetChart();
+      });
+      scv.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse' && shMouseDragStart == null) clearSheetScrub();
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'mouse' && shMouseDragStart != null) { shMouseDragStart = null; clearSheetScrub(); }
+      });
+      window.addEventListener('touchend', (e) => {
+        if (st.sheetId && (!e.touches || e.touches.length === 0)) clearSheetScrub();
+      }, { passive: true });
+    })();
+
     function openSheet(id) {
       st.sheetId = id;
-      updateSheetContent(id, true);
+      st.shScrubIdx = null;
+      st.shScrubRange = null;
+      shCanvasSize = { w: 0, h: 0, dpr: 0 };
       document.getElementById('mSheetBackdrop').classList.add('open');
+      updateSheetContent(id, true);
+      // Redraw after CSS transition/layout settles so canvas DPR width is exact
+      requestAnimationFrame(() => drawSheetChart());
     }
     function closeSheet() {
       st.sheetId = null;
+      st.shScrubIdx = null;
+      st.shScrubRange = null;
+      shSeriesCache = null;
       document.getElementById('mSheetBackdrop').classList.remove('open');
     }
     function updateSheetContent(id, resetInputs = false) {
@@ -2064,19 +2502,6 @@
           <div class="mono" style="font-weight:700;font-size:15.5px">${h.symbol} <span class="muted" style="font-weight:500;font-size:12px">· ${ft.txt}</span></div>
           <div class="muted" style="font-size:12.5px">${h.name}</div>
         </div>`;
-      document.getElementById('shPrice').textContent = fmtPx(h.price, h.type);
-      const chgEl = document.getElementById('shChg');
-      if (h.symbol === 'BPTRX' && st.liveBptrxEst) {
-        const ancDate = st.anchor?.bptrxDate ? formatShortDate(st.anchor.bptrxDate) : '';
-        const ancNav = st.anchor?.bptrxNav || h.regPrice;
-        chgEl.textContent = st.stealth
-          ? `${fmtPct(h.chg24Pct)} · ${ancDate ? ancDate + ' ' : ''}NAV ${fmtPx(ancNav, 'fund')}`
-          : `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) · ${ancDate ? ancDate + ' ' : ''}NAV ${fmtPx(ancNav, 'fund')}`;
-        chgEl.style.color = h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)';
-      } else {
-        chgEl.textContent = h.type === 'cash' ? 'Fixed $1.00 peg' : (st.stealth ? `${fmtPct(h.chg24Pct)} past 24h` : `${fmtSigned(h.chg24Usd, 2)} (${fmtPct(h.chg24Pct)}) past 24h`);
-        chgEl.style.color = h.type === 'cash' ? 'var(--muted)' : (h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)');
-      }
 
       const unrealBlock = h.unrealUsd != null
         ? `<div class="sheet-stat"><div class="stat-k">Unrealized P&amp;L</div><div class="stat-v mono num" style="color:${h.unrealUsd >= 0 ? 'var(--up)' : 'var(--down)'}">${st.stealth ? fmtPct(h.unrealPct) : `${fmtSigned(h.unrealUsd, 0)} (${fmtPct(h.unrealPct)})`}</div></div>`
@@ -2088,7 +2513,6 @@
         <div class="sheet-stat"><div class="stat-k">${h.type === 'cash' ? 'Balance' : 'Shares / Tokens'}</div><div class="stat-v mono num">${st.stealth ? '•••' : h.shares.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div></div>
         ${unrealBlock}`;
 
-      // BPTRX Inspector Extras: Look-Through Slice + Instant 401(k) Contribution Adder
       const extra = document.getElementById('shBptrxExtra');
       if (h.symbol === 'BPTRX') {
         const lt = computeLookThrough(items, total);
@@ -2179,30 +2603,8 @@
         }, 60);
       };
 
-      const scv = document.getElementById('shSpark');
-      const sr = scv.getBoundingClientRect();
-      if (sr.width > 10) {
-        const dpr = Math.min(3, window.devicePixelRatio || 1);
-        scv.width = Math.round(sr.width * dpr); scv.height = Math.round(sr.height * dpr);
-        let sctx;
-        try { sctx = scv.getContext('2d', { colorSpace: 'display-p3' }) || scv.getContext('2d'); } catch (e) { sctx = scv.getContext('2d'); }
-        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const srcArr = st.sheetRange === '1Y' ? h.s1y : (st.sheetRange === '7D' ? h.s5d : h.s1d);
-        const pts = h.type === 'cash' ? [1, 1] : (srcArr && srcArr.length ? srcArr.map((_, i) => i === srcArr.length - 1 ? h.price : (st.sheetRange === '1Y' ? srcArr[i] : histPrice(h, srcArr, i))) : [h.price, h.price]);
-        const col = h.type === 'cash' ? theme.muted : (pts[pts.length - 1] >= pts[0] ? theme.up : theme.down);
-        let mn = Math.min(...pts), mx = Math.max(...pts);
-        const sp = (mx - mn) || (mn * 0.01) || 1;
-        mn -= sp * 0.1; mx += sp * 0.1;
-        sctx.clearRect(0, 0, sr.width, sr.height);
-        sctx.strokeStyle = col; sctx.lineWidth = 2.1; sctx.lineJoin = 'round'; sctx.lineCap = 'round';
-        sctx.beginPath();
-        pts.forEach((v, i) => {
-          const px = (i / (pts.length - 1)) * (sr.width - 8) + 4;
-          const py = 6 + (1 - (v - mn) / (mx - mn)) * (sr.height - 12);
-          i === 0 ? sctx.moveTo(px, py) : sctx.lineTo(px, py);
-        });
-        sctx.stroke();
-      }
+      shSeriesCache = buildSheetSeries(h);
+      drawSheetChart();
     }
 
     function renderWatchlistInto(elId) {
@@ -2984,10 +3386,17 @@
     document.querySelectorAll('#shRangeBar button').forEach(b => {
       b.onclick = () => {
         st.sheetRange = b.dataset.shrange;
+        st.shScrubIdx = null; st.shScrubRange = null;
         document.querySelectorAll('#shRangeBar button').forEach(x => { x.dataset.active = String(x === b); });
         if (st.sheetId) updateSheetContent(st.sheetId, false);
       };
     });
+    document.getElementById('mInlineQtyBtn').onclick = () => {
+      st.inlineEditAll = !st.inlineEditAll;
+      st.inlineEditId = null;
+      renderHome();
+      if (!st.inlineEditAll) showToast('Quantities saved');
+    };
 
     document.getElementById('shClose').onclick = closeSheet;
     document.getElementById('mSheetBackdrop').onclick = (e) => { if (e.target.id === 'mSheetBackdrop') closeSheet(); };
