@@ -423,6 +423,42 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast.actionable { pointer-events: auto; cursor: pointer; background: var(--up); color: #000000; }
 
+    /* X Sim BPTRX Look-Through Prompt Modal */
+    .xsim-modal-backdrop {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(0,0,0,0.68); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .xsim-modal-backdrop.open { display: flex; }
+    .xsim-modal {
+      width: 100%; max-width: 380px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+      display: flex; flex-direction: column; gap: 14px;
+      animation: xsimPop 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes xsimPop {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .xsim-modal-preview {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .xsim-modal-actions {
+      display: flex; flex-direction: column; gap: 8px; margin-top: 2px;
+    }
+    .xsim-btn-sec {
+      width: 100%; padding: 11px 14px; border-radius: 12px; font-weight: 600; font-size: 13.5px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--fg); cursor: pointer;
+    }
+    .xsim-btn-sec:hover { border-color: var(--muted); }
+    .xsim-btn-cancel {
+      background: transparent; border: none; color: var(--muted); font-size: 12.5px; font-weight: 600;
+      padding: 6px; cursor: pointer;
+    }
+    .xsim-btn-cancel:hover { color: var(--fg); }
+
     h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
     h3 { margin: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
     p.sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
@@ -821,7 +857,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v16 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v17 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -906,6 +942,28 @@
     </div>
   </div>
 
+  <!-- X Sim BPTRX Look-Through Prompt Modal -->
+  <div id="xSimModalBackdrop" class="xsim-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="xSimModalTitle">
+    <div class="xsim-modal">
+      <div class="flex-between">
+        <div class="flex-row" id="xSimModalHead">
+          <div id="xSimModalIcon"></div>
+          <div>
+            <div id="xSimModalTitle" style="font-size:16px;font-weight:700;letter-spacing:-0.01em">Include BPTRX in X Sim?</div>
+            <div class="muted" style="font-size:12px">Add your 401(k) SpaceX &amp; Tesla slice</div>
+          </div>
+        </div>
+        <button type="button" id="xSimModalClose" class="icon-btn mono" aria-label="Close">✕</button>
+      </div>
+      <div id="xSimModalPreview" class="xsim-modal-preview"></div>
+      <div class="xsim-modal-actions">
+        <button type="button" id="xSimIncBtn" class="btn-primary">Yes, include BPTRX</button>
+        <button type="button" id="xSimDirBtn" class="xsim-btn-sec">No, direct SPCX + TSLA only</button>
+        <button type="button" id="xSimCancelBtn" class="xsim-btn-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div id="mToast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -916,6 +974,7 @@
     const CLOUD_KEY = 'port_cloud_sync_v1';
     const STEALTH_KEY = 'port_stealth_v1';
     const XSIM_KEY = 'port_xsim_v1';
+    const XSIM_BPTRX_KEY = 'port_xsim_bptrx_v1';
     const COLORS = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'];
     let svgUid = 0;
 
@@ -1067,6 +1126,7 @@
       themeMode: 'auto',
       stealth: false,
       xSim: false,
+      xSimBptrx: false,
       pollMs: 3000,
       adjustGoogBasis: true,
       liveBptrxEst: true,
@@ -1133,20 +1193,59 @@
       showToast(st.stealth ? 'Stealth Mode On' : 'Stealth Mode Off');
     }
 
-    function applyXSim(on, savePref = false) {
+    function applyXSim(on, includeBptrx = st.xSimBptrx, savePref = false) {
       st.xSim = Boolean(on);
+      st.xSimBptrx = st.xSim && Boolean(includeBptrx);
       const btn = document.getElementById('mXSimBtn');
       if (btn) {
         btn.dataset.active = String(st.xSim);
         btn.setAttribute('aria-pressed', String(st.xSim));
       }
       if (savePref) {
-        try { localStorage.setItem(XSIM_KEY, st.xSim ? '1' : '0'); } catch (e) {}
+        try {
+          localStorage.setItem(XSIM_KEY, st.xSim ? '1' : '0');
+          localStorage.setItem(XSIM_BPTRX_KEY, st.xSimBptrx ? '1' : '0');
+        } catch (e) {}
       }
     }
 
-    function toggleXSim() {
-      applyXSim(!st.xSim, true);
+    function openXSimModal() {
+      const { items, total } = enriched();
+      const lt = computeLookThrough(items, total);
+      const iconEl = document.getElementById('xSimModalIcon');
+      if (iconEl) iconEl.innerHTML = getLogoSvg('X', 34);
+      const prevEl = document.getElementById('xSimModalPreview');
+      const bpIndPct = total ? (lt.musk.indirect / total) * 100 : 0;
+      const directPct = total ? (lt.musk.direct / total) * 100 : 0;
+      if (prevEl) {
+        prevEl.innerHTML = `
+          <div class="flex-between" style="font-size:12.5px">
+            <span class="muted">BPTRX SpaceX + Tesla</span>
+            <span class="mono num" style="font-weight:700;color:var(--up)">${st.stealth ? `+${bpIndPct.toFixed(2)}%` : `+${fmtUsd(lt.musk.indirect, 0)} (+${bpIndPct.toFixed(1)}%)`}</span>
+          </div>
+          <div class="flex-between mono num muted" style="font-size:11px">
+            <span>SpaceX (${lt.w.spcxNetPct.toFixed(1)}% NAV)</span>
+            <span>${st.stealth ? `${(total ? lt.spcx.indirect / total * 100 : 0).toFixed(2)}%` : `${fmtUsd(lt.spcx.indirect, 0)} (~${lt.spcx.indirectSh.toFixed(1)} sh)`}</span>
+          </div>
+          <div class="flex-between mono num muted" style="font-size:11px">
+            <span>Tesla (${lt.w.tslaNetPct.toFixed(1)}% NAV)</span>
+            <span>${st.stealth ? `${(total ? lt.tsla.indirect / total * 100 : 0).toFixed(2)}%` : `${fmtUsd(lt.tsla.indirect, 0)} (~${lt.tsla.indirectSh.toFixed(1)} sh)`}</span>
+          </div>
+          <div style="border-top:1px solid var(--border);margin-top:2px;padding-top:6px;font-size:11.5px;color:var(--muted)">
+            Combined <strong style="color:var(--fg)">X</strong> becomes <span class="mono num" style="color:var(--fg);font-weight:600">${st.stealth ? `${lt.musk.pct.toFixed(1)}%` : `${fmtUsd(lt.musk.total, 0)} (${lt.musk.pct.toFixed(1)}%)`}</span> vs <span class="mono num">${directPct.toFixed(1)}%</span> direct. BPTRX shows its remaining ex-X balance so Total Net Worth stays exact.
+          </div>`;
+      }
+      document.getElementById('xSimModalBackdrop').classList.add('open');
+    }
+
+    function closeXSimModal() {
+      const bd = document.getElementById('xSimModalBackdrop');
+      if (bd) bd.classList.remove('open');
+    }
+
+    function confirmXSim(includeBptrx) {
+      closeXSimModal();
+      applyXSim(true, includeBptrx, true);
       st.inlineEditId = null;
       st.pieFocusId = null;
       homeOrderKey = '';
@@ -1154,20 +1253,48 @@
       renderActiveTab();
     }
 
-    // Build display items: when X Sim is ON, merge SPCX + TSLA into single 'X' line item (or rename SPCX -> X)
+    function toggleXSim() {
+      if (st.xSim) {
+        applyXSim(false, false, true);
+        st.inlineEditId = null;
+        st.pieFocusId = null;
+        homeOrderKey = '';
+        if (st.sheetId === 'x_sim' || st.sheetId === 'spcx' || st.sheetId === 'tsla') closeSheet();
+        renderActiveTab();
+        return;
+      }
+      const { items, total } = enriched();
+      const lt = computeLookThrough(items, total);
+      if (lt.bptrx && lt.bpVal > 0 && lt.musk.indirect > 0) {
+        openXSimModal();
+      } else {
+        confirmXSim(false);
+      }
+    }
+
+    // Build display items: when X Sim is ON, merge SPCX + TSLA (and optionally BPTRX's SPCX/TSLA slice) into single 'X' line item
     function viewItems(items, total) {
       if (!st.xSim) return items;
       const spcx = items.find(x => x.symbol === 'SPCX');
       const tsla = items.find(x => x.symbol === 'TSLA');
       if (!spcx && !tsla) return items;
+      const lt = computeLookThrough(items, total);
+      const incBp = Boolean(st.xSimBptrx && lt.bptrx && lt.bpVal > 0 && lt.musk.indirect > 0);
+      const indSpcxChg = incBp && spcx ? lt.spcx.indirect - (lt.spcx.indirect / (1 + (spcx.chg24Pct || 0) / 100)) : 0;
+      const indTslaChg = incBp && tsla ? lt.tsla.indirect - (lt.tsla.indirect / (1 + (tsla.chg24Pct || 0) / 100)) : 0;
+      const indChgUsd = indSpcxChg + indTslaChg;
+      const effSpcxSh = (spcx ? spcx.shares : 0) + (incBp ? lt.spcx.indirectSh : 0);
+      const effTslaSh = (tsla ? tsla.shares : 0) + (incBp ? lt.tsla.indirectSh : 0);
+
       const out = [];
       let inserted = false;
       items.forEach(h => {
         if (h.symbol === 'SPCX' || h.symbol === 'TSLA') {
           if (inserted) return;
           inserted = true;
-          const val = (spcx ? spcx.value : 0) + (tsla ? tsla.value : 0);
-          const chgUsd = (spcx ? spcx.chg24Usd : 0) + (tsla ? tsla.chg24Usd : 0);
+          const directVal = (spcx ? spcx.value : 0) + (tsla ? tsla.value : 0);
+          const val = directVal + (incBp ? lt.musk.indirect : 0);
+          const chgUsd = (spcx ? spcx.chg24Usd : 0) + (tsla ? tsla.chg24Usd : 0) + indChgUsd;
           const baseVal = val - chgUsd;
           const chgPct = baseVal > 0 ? (chgUsd / baseVal) * 100 : 0;
           const hasUnreal = (spcx?.unrealUsd != null) || (tsla?.unrealUsd != null);
@@ -1175,15 +1302,15 @@
           const uCost = (spcx?.costBasis > 0 ? spcx.costBasis * spcx.shares : 0) + (tsla?.costBasis > 0 ? tsla.costBasis * tsla.shares : 0);
           const uPct = (uUsd != null && uCost > 0) ? (uUsd / uCost) * 100 : null;
 
-          // Build combined equity series (SPCX*sh + TSLA*sh) for scrubbable X drawer chart
+          // Build combined equity series (SPCX*effSh + TSLA*effSh) for scrubbable X drawer chart
           const combineArr = (field, isHist) => {
             const a = spcx?.[field], b = tsla?.[field];
             const len = Math.max(a?.length || 0, b?.length || 0);
             if (!len) return null;
             const res = new Array(len);
             for (let i = 0; i < len; i++) {
-              const va = spcx ? (isHist ? histPrice(spcx, a, i) : (a?.[i] ?? spcx.regPrice)) * spcx.shares : 0;
-              const vb = tsla ? (isHist ? histPrice(tsla, b, i) : (b?.[i] ?? tsla.regPrice)) * tsla.shares : 0;
+              const va = spcx ? (isHist ? histPrice(spcx, a, i) : (a?.[i] ?? spcx.regPrice)) * effSpcxSh : 0;
+              const vb = tsla ? (isHist ? histPrice(tsla, b, i) : (b?.[i] ?? tsla.regPrice)) * effTslaSh : 0;
               res[i] = va + vb;
             }
             return res;
@@ -1192,9 +1319,16 @@
           out.push({
             id: 'x_sim',
             symbol: 'X',
-            name: (spcx && tsla) ? 'SpaceX + Tesla (X Sim)' : 'SpaceX (X Sim)',
+            name: incBp ? 'SpaceX + Tesla + BPTRX (X Sim)' : ((spcx && tsla) ? 'SpaceX + Tesla (X Sim)' : 'SpaceX (X Sim)'),
             type: 'stock',
             isXSim: true,
+            includesBptrx: incBp,
+            directVal,
+            bpIndirectVal: incBp ? lt.musk.indirect : 0,
+            bpSpcxVal: incBp ? lt.spcx.indirect : 0,
+            bpTslaVal: incBp ? lt.tsla.indirect : 0,
+            bpSpcxSh: incBp ? lt.spcx.indirectSh : 0,
+            bpTslaSh: incBp ? lt.tsla.indirectSh : 0,
             spcxItem: spcx || null,
             tslaItem: tsla || null,
             shares: 1,
@@ -1213,6 +1347,22 @@
             s1d: combineArr('s1d', true),
             s5d: combineArr('s5d', true),
             s1y: combineArr('s1y', false),
+          });
+        } else if (incBp && h.symbol === 'BPTRX') {
+          const remVal = lt.bpOtherVal;
+          const remChgUsd = h.chg24Usd - indChgUsd;
+          const remBase = remVal - remChgUsd;
+          const remChgPct = remBase > 0 ? (remChgUsd / remBase) * 100 : 0;
+          out.push({
+            ...h,
+            symbol: 'BPTRX-EX',
+            displaySymbol: 'BPTRX (Ex-X)',
+            name: 'BPTRX Other (Ex-X · 401k)',
+            isBptrxEx: true,
+            value: remVal,
+            weight: total ? (remVal / total) * 100 : 0,
+            chg24Usd: remChgUsd,
+            chg24Pct: remChgPct,
           });
         } else {
           out.push(h);
@@ -1324,7 +1474,7 @@
 
     function feedTagFor(h) {
       if (h.type === 'cash') return { txt: 'Cash', live: false };
-      if (h.symbol === 'BPTRX') return st.liveBptrxEst ? { txt: 'Live Est', live: true } : { txt: 'Daily NAV', live: false };
+      if (h.symbol === 'BPTRX' || h.symbol === 'BPTRX-EX') return st.liveBptrxEst ? { txt: 'Live Est', live: true } : { txt: 'Daily NAV', live: false };
       const src = st.livePrices[h.symbol]?.source;
       if (src === 'trade.xyz' || h.xyzSymbol) return { txt: 'Live', live: true };
       if (src === 'coinbase' || h.coinbaseProduct) return { txt: 'Live', live: true };
@@ -1667,7 +1817,7 @@
         const tm = localStorage.getItem(THEME_KEY);
         if (tm === 'dark' || tm === 'light' || tm === 'auto') applyThemeMode(tm);
         applyStealth(localStorage.getItem(STEALTH_KEY) === '1', false);
-        applyXSim(localStorage.getItem(XSIM_KEY) === '1', false);
+        applyXSim(localStorage.getItem(XSIM_KEY) === '1', localStorage.getItem(XSIM_BPTRX_KEY) === '1', false);
       } catch (e) { applyStealth(false, false); }
 
       const tok = rawHashToken();
@@ -2070,7 +2220,10 @@
       const xVal = document.getElementById('mXSimVal');
       if (xBtn) { xBtn.dataset.active = String(st.xSim); xBtn.setAttribute('aria-pressed', String(st.xSim)); }
       if (xVal) {
-        xVal.textContent = st.xSim ? `ON · ${lt.musk.pct.toFixed(1)}%` : `Off · ${lt.musk.pct.toFixed(1)}%`;
+        const directMuskPct = total ? (lt.musk.direct / total) * 100 : 0;
+        xVal.textContent = st.xSim
+          ? (st.xSimBptrx ? `+BPTRX · ${lt.musk.pct.toFixed(1)}%` : `Direct · ${directMuskPct.toFixed(1)}%`)
+          : `Off · ${lt.musk.pct.toFixed(1)}%`;
         xVal.style.color = st.xSim ? 'var(--up)' : 'var(--fg)';
       }
 
@@ -2101,7 +2254,7 @@
         displayList = kept;
       }
 
-      const modeKey = `${st.xSim ? 'X' : 'S'}:${st.inlineEditAll ? 'A' : (st.inlineEditId || 'N')}`;
+      const modeKey = `${st.xSim ? (st.xSimBptrx ? 'XB' : 'X') : 'S'}:${st.inlineEditAll ? 'A' : (st.inlineEditId || 'N')}`;
       const orderKey = displayList.map(h => h.id).join('|');
       const fullKey = `${orderKey}::${modeKey}`;
       const list = document.getElementById('mHoldingsList');
@@ -2145,7 +2298,7 @@
               ${getLogoSvg(h.symbol, 32)}
               <div style="min-width:0">
                 <div class="sym-line">
-                  <span class="sym mono">${h.symbol}</span>
+                  <span class="sym mono">${h.displaySymbol || h.symbol}</span>
                   <span class="wt mono num mob-sub-only" data-f="mwt"></span>
                 </div>
                 ${mobSubHtml}
@@ -2251,10 +2404,14 @@
         const pctStr = h.type === 'cash' ? 'Fixed' : fmtPct(h.chg24Pct);
         const col = h.type === 'cash' ? 'var(--muted)' : (h.chg24Pct >= 0 ? 'var(--up)' : 'var(--down)');
         const shStr = h.isXSim
-          ? (st.stealth ? 'X + TSLA' : `${h.spcxItem ? h.spcxItem.shares.toLocaleString('en-US',{maximumFractionDigits:1}) + ' X' : ''}${h.spcxItem && h.tslaItem ? ' + ' : ''}${h.tslaItem ? h.tslaItem.shares.toLocaleString('en-US',{maximumFractionDigits:1}) + ' TSLA' : ''}`)
-          : (st.stealth
-              ? (h.type === 'cash' ? 'Cash' : '••• sh')
-              : `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${h.type === 'cash' ? 'USD' : 'sh'}`);
+          ? (st.stealth
+              ? (h.includesBptrx ? 'X + TSLA + BPTRX' : 'X + TSLA')
+              : `${h.spcxItem ? h.spcxItem.shares.toLocaleString('en-US',{maximumFractionDigits:1}) + ' X' : ''}${h.spcxItem && h.tslaItem ? ' + ' : ''}${h.tslaItem ? h.tslaItem.shares.toLocaleString('en-US',{maximumFractionDigits:1}) + ' TSLA' : ''}${h.includesBptrx ? ' + BPTRX' : ''}`)
+          : h.isBptrxEx
+            ? (st.stealth ? '••• sh (Ex-X)' : `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} sh (Ex-X)`)
+            : (st.stealth
+                ? (h.type === 'cash' ? 'Cash' : '••• sh')
+                : `${h.shares.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${h.type === 'cash' ? 'USD' : 'sh'}`);
         const pxStr = h.isXSim ? 'Combined' : fmtPx(h.price, h.type);
 
         if (r.mwt) r.mwt.textContent = `${h.weight.toFixed(1)}%`;
@@ -2273,7 +2430,7 @@
         const ft = feedTagFor(h);
         if (r.ftag) { r.ftag.textContent = ft.txt; r.ftag.className = `feed-tag mono ${ft.live ? 'live' : ''}`; }
 
-        const dir = flashes && (h.isXSim ? (flashes.get('SPCX') || flashes.get('TSLA')) : flashes.get(h.symbol));
+        const dir = flashes && (h.isXSim ? (flashes.get('SPCX') || flashes.get('TSLA') || (h.includesBptrx ? flashes.get('BPTRX') : 0)) : flashes.get(h.isBptrxEx ? 'BPTRX' : h.symbol));
         if (dir) {
           r.el.classList.remove('tick-up', 'tick-down');
           void r.el.offsetWidth;
@@ -2619,7 +2776,7 @@
     function updateSheetContent(id, resetInputs = false) {
       const { items, total } = enriched();
       const vItems = viewItems(items, total);
-      const h = vItems.find(x => x.id === id) || items.find(x => x.id === id);
+      const h = (id === 'x_sim') ? vItems.find(x => x.id === 'x_sim') : (items.find(x => x.id === id) || vItems.find(x => x.id === id));
       if (!h) { closeSheet(); return; }
       const ft = feedTagFor(h);
 
@@ -2635,7 +2792,12 @@
         : `<div class="sheet-stat"><div class="stat-k">Avg Cost Basis</div><div class="stat-v mono muted">Not set</div></div>`;
 
       if (h.isXSim) {
-        document.getElementById('shStats').innerHTML = `
+        const bpIndPct = total ? (h.bpIndirectVal / total) * 100 : 0;
+        document.getElementById('shStats').innerHTML = h.includesBptrx ? `
+          <div class="sheet-stat"><div class="stat-k">Combined X Value</div><div class="stat-v mono num">${maskUsd(h.value, 2)}</div></div>
+          <div class="sheet-stat"><div class="stat-k">Portfolio Share</div><div class="stat-v mono num">${h.weight.toFixed(2)}%</div></div>
+          <div class="sheet-stat"><div class="stat-k">Direct (X + TSLA)</div><div class="stat-v mono num">${maskUsdShort(h.directVal)}</div></div>
+          <div class="sheet-stat"><div class="stat-k">Via BPTRX (401k)</div><div class="stat-v mono num" style="color:var(--up)">${st.stealth ? `+${bpIndPct.toFixed(2)}%` : `+${fmtUsd(h.bpIndirectVal, 0)}`}</div></div>` : `
           <div class="sheet-stat"><div class="stat-k">Combined X Value</div><div class="stat-v mono num">${maskUsd(h.value, 2)}</div></div>
           <div class="sheet-stat"><div class="stat-k">Portfolio Share</div><div class="stat-v mono num">${h.weight.toFixed(2)}%</div></div>
           <div class="sheet-stat"><div class="stat-k">X (SpaceX) · ${h.spcxItem ? fmtPx(h.spcxItem.price, 'stock') : '--'}</div><div class="stat-v mono num">${h.spcxItem ? maskUsdShort(h.spcxItem.value) : '--'}</div></div>
@@ -2948,7 +3110,7 @@
           return { ...d, value: v, weight: total ? (v / total) * 100 : 0, isClass: true };
         }).filter(s => s.value > 0).sort((a, b) => b.value - a.value);
       } else {
-        document.getElementById('mPieEyebrow').textContent = st.xSim ? 'X Sim Allocation' : 'Direct Holdings Share';
+        document.getElementById('mPieEyebrow').textContent = st.xSim ? (st.xSimBptrx ? 'X Sim (+ BPTRX) Allocation' : 'X Sim Allocation') : 'Direct Holdings Share';
         slices = viewItems(items, total).slice().sort((a, b) => b.value - a.value);
       }
 
@@ -3003,7 +3165,8 @@
       svg.innerHTML = wedges.join('') + labels.join('');
 
       const focus = st.pieFocusId ? slices.find(x => x.id === st.pieFocusId) : null;
-      document.getElementById('mPieFocus').textContent = focus ? (st.stealth ? `${focus.symbol} · ${focus.weight.toFixed(1)}%` : `${focus.symbol} · ${fmtUsd(focus.value, 0)} (${focus.weight.toFixed(1)}%)`) : (st.stealth ? '100% Allocation' : `Total · ${fmtUsd(total, 0)}`);
+      const fSym = focus ? (focus.displaySymbol || (focus.symbol === 'BPTRX-EX' ? (st.xSim ? 'BPTRX (Ex-X)' : 'BPTRX (Ex-SPCX/TSLA)') : focus.symbol)) : '';
+      document.getElementById('mPieFocus').textContent = focus ? (st.stealth ? `${fSym} · ${focus.weight.toFixed(1)}%` : `${fSym} · ${fmtUsd(focus.value, 0)} (${focus.weight.toFixed(1)}%)`) : (st.stealth ? '100% Allocation' : `Total · ${fmtUsd(total, 0)}`);
 
       renderLookThroughCard(items, total);
 
@@ -3506,6 +3669,11 @@
     document.getElementById('mThemeBtn').onclick = cycleTheme;
     document.getElementById('mStealthBtn').onclick = toggleStealth;
     document.getElementById('mXSimBtn').onclick = toggleXSim;
+    document.getElementById('xSimIncBtn').onclick = () => confirmXSim(true);
+    document.getElementById('xSimDirBtn').onclick = () => confirmXSim(false);
+    document.getElementById('xSimCancelBtn').onclick = closeXSimModal;
+    document.getElementById('xSimModalClose').onclick = closeXSimModal;
+    document.getElementById('xSimModalBackdrop').onclick = (e) => { if (e.target.id === 'xSimModalBackdrop') closeXSimModal(); };
     document.getElementById('mHdrSyncBtn').onclick = copyPrivateSyncLink;
     document.getElementById('mCopySyncBtn').onclick = copyPrivateSyncLink;
     document.getElementById('mCloudConnectBtn').onclick = async () => {
@@ -3573,7 +3741,7 @@
     document.addEventListener('keydown', (e) => {
       const tag = (e.target?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'Escape' && st.sheetId) { closeSheet(); return; }
+      if (e.key === 'Escape') { closeXSimModal(); if (st.sheetId) closeSheet(); return; }
       if (e.key === '1') switchTab('home');
       else if (e.key === '2') switchTab('edit');
       else if (e.key === '3') switchTab('feeds');
