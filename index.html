@@ -821,7 +821,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v15 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v16 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -1152,7 +1152,6 @@
       homeOrderKey = '';
       if (st.sheetId === 'x_sim' || st.sheetId === 'spcx' || st.sheetId === 'tsla') closeSheet();
       renderActiveTab();
-      showToast(st.xSim ? 'X Sim On · SpaceX + Tesla combined as X' : 'X Sim Off');
     }
 
     // Build display items: when X Sim is ON, merge SPCX + TSLA into single 'X' line item (or rename SPCX -> X)
