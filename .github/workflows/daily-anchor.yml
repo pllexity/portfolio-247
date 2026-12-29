@@ -2,28 +2,44 @@ name: Daily BPTRX NAV Re-Anchor
 
 on:
   schedule:
-    # Weekdays: 9:45 AM ET (14:45 UTC) open calibration, 4:15 PM ET (21:15 UTC) close,
-    # and 6:35 PM / 8:35 PM ET (23:35 / 01:35 UTC) after mutual fund NAVs settle
+    # Year-round EST + EDT coverage:
+    # - Open calibration: 14:45 UTC (9:45 AM EST / 10:45 AM EDT)
+    # - Market close (EDT & EST): 20:15 UTC & 21:15 UTC
+    # - Mutual fund MFQS NAV settlement (EDT & EST): 22:25 UTC & 23:35 UTC
+    # - Post-market close & late NAV confirmation: 01:25 UTC
     - cron: "45 14 * * 1-5"
+    - cron: "15 20 * * 1-5"
     - cron: "15 21 * * 1-5"
+    - cron: "25 22 * * 1-5"
     - cron: "35 23 * * 1-5"
-    - cron: "35 1 * * 2-6"
+    - cron: "25 1 * * 2-6"
   workflow_dispatch:
+
+concurrency:
+  group: daily-anchor
+  cancel-in-progress: true
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   update-anchor:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Evergreen workflow keepalive (prevent 60-day schedule expiration)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X PUT "/repos/${{ github.repository }}/actions/workflows/daily-anchor.yml/enable" >/dev/null 2>&1 || true
       - name: Fetch official daily BPTRX NAV and closing anchors
         run: python3 scripts/update_anchor.py
-      - name: Commit anchor.json if updated
+      - name: Commit anchor.json if meaningfully updated
         run: |
           if git diff --quiet anchor.json; then
             echo "No anchor change."
@@ -32,5 +48,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add anchor.json
-          git commit -m "Daily re-anchor: BPTRX NAV & market closes"
+          git pull --rebase origin main || true
+          git commit -m "Daily re-anchor: BPTRX NAV & market closes" || exit 0
           git push

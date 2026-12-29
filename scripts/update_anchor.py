@@ -1,25 +1,43 @@
 #!/usr/bin/env python3
 """
-Fetches public official daily closing prices / mutual-fund NAVs (zero personal share counts)
-and writes anchor.json for daily BPTRX re-anchoring, timestamp-synchronized 1m + live NASDAQ
-GOOG/xyz:GOOGL basis calibration, and fresh 1Y historical charts.
+Hardened, evergreen daily anchor & calibration job (zero personal share counts).
+- Uses America/New_York (EST/EDT DST-safe) calendar dates for all US market & mutual fund bars
+- Combines Yahoo Finance 1Y history with real-time CNBC MFQS / NASDAQ Last Sale quotes so BPTRX
+  re-anchors immediately at ~6:05 PM ET even when Yahoo's mutual fund daily bar lags by hours
+- Includes 3-attempt exponential-backoff HTTP retries and preserves prior anchor data on partial outages
+- Calibrates GOOG / xyz:GOOGL live + 1m aligned basis and 24h-ago prevBasis
 """
 import datetime
 import json
 import pathlib
 import statistics
 import time
+import urllib.error
 import urllib.request
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "anchor.json"
 TICKERS = ["BPTRX", "SPCX", "GOOG", "GOOGL", "LLY", "TSLA"]
+NY_TZ = ZoneInfo("America/New_York")
+
+
+def request_with_retry(req, timeout=15, attempts=3):
+    last_err = None
+    for i in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            last_err = e
+            if i + 1 < attempts:
+                time.sleep(1.0 * (2.2 ** i))
+    raise last_err
 
 
 def fetch_json(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+    return request_with_retry(req, timeout=timeout)
 
 
 def post_json(url, payload, timeout=15):
@@ -28,8 +46,7 @@ def post_json(url, payload, timeout=15):
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"},
     )
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+    return request_with_retry(req, timeout=timeout)
 
 
 def fetch_yf_1y(sym):
@@ -39,51 +56,84 @@ def fetch_yf_1y(sym):
     closes = res["indicators"]["quote"][0].get("close") or []
     by_date = {}
     for t, c in zip(ts, closes):
-        if c is not None:
-            d = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%d")
+        if c is not None and float(c) > 0:
+            # Bucket in America/New_York so US market bars never roll across midnight UTC
+            d = datetime.datetime.fromtimestamp(int(t), NY_TZ).strftime("%Y-%m-%d")
             by_date[d] = round(float(c), 2)
     meta = res.get("meta") or {}
+    rmp = meta.get("regularMarketPrice")
+    rmt = meta.get("regularMarketTime")
+    if rmp and rmt and float(rmp) > 0:
+        rm_date = datetime.datetime.fromtimestamp(int(rmt), NY_TZ).strftime("%Y-%m-%d")
+        if rm_date not in by_date:
+            by_date[rm_date] = round(float(rmp), 2)
     dates = sorted(by_date.keys())
     last_date = dates[-1] if dates else None
-    last_close = by_date[last_date] if last_date else round(float(meta.get("regularMarketPrice", 0)), 2)
+    last_close = by_date[last_date] if last_date else round(float(rmp or 0), 2)
     prev_close = by_date[dates[-2]] if len(dates) >= 2 else last_close
     return {
         "lastDate": last_date,
         "close": last_close,
         "prevClose": prev_close,
-        "regularMarketPrice": float(meta.get("regularMarketPrice") or last_close),
-        "regularMarketTime": meta.get("regularMarketTime"),
+        "regularMarketPrice": float(rmp or last_close),
+        "regularMarketTime": rmt,
         "byDate": by_date,
     }
 
 
+def parse_cnbc_ts_and_date(s):
+    if not s:
+        return 0, None
+    s = str(s).strip()
+    if len(s) == 10 and s[4] == "-" and s[7] == "-":
+        try:
+            dt = datetime.datetime.strptime(s, "%Y-%m-%d").replace(hour=18, minute=0, tzinfo=NY_TZ)
+            return int(dt.timestamp()), s
+        except Exception:
+            return 0, None
+    if len(s) >= 5 and (s[-5] in "+-") and s[-4:].isdigit():
+        s = s[:-2] + ":" + s[-2:]
+    try:
+        dt = datetime.datetime.fromisoformat(s)
+        ny_date = dt.astimezone(NY_TZ).strftime("%Y-%m-%d")
+        return int(dt.timestamp()), ny_date
+    except Exception:
+        return 0, None
+
+
 def parse_cnbc_quote(q):
     if not q:
-        return None, 0
+        return None, 0, None, (None, None)
     reg_px = float(str(q.get("last") or "0").replace(",", "") or 0)
+    prev_px = float(str(q.get("previous_day_closing") or "0").replace(",", "") or 0)
     status = str(q.get("curmktstatus") or "")
     ext = q.get("ExtendedMktQuote") or {}
     ext_px = float(str(ext.get("last") or "0").replace(",", "") or 0)
+    ext_type = str(ext.get("type") or "")
 
-    def parse_ts(s):
-        if not s:
-            return 0
-        s = str(s).strip()
-        if len(s) >= 5 and (s[-5] in "+-") and s[-4:].isdigit():
-            s = s[:-2] + ":" + s[-2:]
-        try:
-            return int(datetime.datetime.fromisoformat(s).timestamp())
-        except Exception:
-            return 0
-
-    reg_ts = parse_ts(q.get("last_time"))
-    ext_ts = parse_ts(ext.get("last_time"))
+    reg_ts, reg_date = parse_cnbc_ts_and_date(q.get("last_time"))
+    ext_ts, ext_date = parse_cnbc_ts_and_date(ext.get("last_time"))
+    # During CNBC's evening POST_MKT rollover, last_time can briefly show prior session date while
+    # last != previous_day_closing and POST_MKT ExtendedMktQuote carries today's session date.
+    if ext_type == "POST_MKT" and ext_date and (not reg_date or ext_date > reg_date) and reg_px > 0 and prev_px > 0 and abs(reg_px - prev_px) > 1e-6:
+        reg_date = ext_date
+    active_px, active_ts = (reg_px, reg_ts) if reg_px > 0 else (None, 0)
     if status != "REG_MKT" and ext_px > 0 and ext_ts > reg_ts:
-        return ext_px, ext_ts
-    return (reg_px, reg_ts) if reg_px > 0 else (None, 0)
+        active_px, active_ts = ext_px, ext_ts
+    return active_px, active_ts, (reg_px if reg_px > 0 else None), (reg_date, prev_px if prev_px > 0 else None)
 
 
-def calibrate_goog_xyz_basis(goog_close, googl_close):
+def fetch_cnbc_batch(symbols):
+    joined = "%7C".join(symbols)
+    url = (
+        "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol"
+        f"?symbols={joined}&requestMethod=itv&noform=1&partnerId=2&fund=0&exthrs=1&output=json&events=0"
+    )
+    d = fetch_json(url)
+    return {q["symbol"]: q for q in d.get("FormattedQuoteResult", {}).get("FormattedQuote", []) if q.get("symbol")}
+
+
+def calibrate_goog_xyz_basis(goog_close, googl_close, cnbc_quotes=None):
     """
     Reconcile GOOG / xyz:GOOGL with zero timestamp skew using:
     1) Simultaneous live NASDAQ Last Sale (CNBC GOOG & GOOGL) vs live Hyperliquid xyz:GOOGL midPx
@@ -97,17 +147,12 @@ def calibrate_goog_xyz_basis(goog_close, googl_close):
     live_xyz_basis = None
     prev_24h_basis = None
 
-    # 1) Simultaneous live quote match (CNBC real-time NASDAQ LS + Hyperliquid xyz allMids)
     try:
-        cnbc = fetch_json(
-            "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol"
-            "?symbols=GOOG%7CGOOGL&requestMethod=itv&noform=1&partnerId=2&fund=0&exthrs=1&output=json&events=0"
-        )
-        quotes = {q["symbol"]: q for q in cnbc.get("FormattedQuoteResult", {}).get("FormattedQuote", [])}
+        quotes = cnbc_quotes or fetch_cnbc_batch(["GOOG", "GOOGL"])
         mids = post_json("https://api.hyperliquid.xyz/info", {"type": "allMids", "dex": "xyz"})
         xyz_mid = float(mids.get("xyz:GOOGL") or 0)
-        g_px, g_ts = parse_cnbc_quote(quotes.get("GOOG"))
-        gl_px, gl_ts = parse_cnbc_quote(quotes.get("GOOGL"))
+        g_px, g_ts, _, _ = parse_cnbc_quote(quotes.get("GOOG"))
+        gl_px, gl_ts, _, _ = parse_cnbc_quote(quotes.get("GOOGL"))
 
         if g_px and gl_px and 0.92 < (g_px / gl_px) < 1.08 and abs(g_ts - gl_ts) <= 300:
             spot_ratio = round(g_px / gl_px, 6)
@@ -120,7 +165,6 @@ def calibrate_goog_xyz_basis(goog_close, googl_close):
     except Exception:
         pass
 
-    # 2) Exact timestamp-aligned 1m bars (last 6 hours) + 15m bars (for 24h-ago prevBasis)
     try:
         g_1m = fetch_json(
             "https://query1.finance.yahoo.com/v8/finance/chart/GOOG?range=1d&interval=1m&includePrePost=true"
@@ -157,8 +201,6 @@ def calibrate_goog_xyz_basis(goog_close, googl_close):
         if common_xyz and live_xyz_basis is None:
             recent_xyz = [g_map[t] / hl_map[t] for t in common_xyz[-10:] if 0.92 < (g_map[t] / hl_map[t]) < 1.08]
             if recent_xyz:
-                # If last bar was within 10 minutes, use median of recent aligned 1m bars;
-                # otherwise (overnight/weekend) decay perp premium cleanly to spot_ratio.
                 if (now_s - common_xyz[-1]) <= 600:
                     live_xyz_basis = round(statistics.median(recent_xyz), 6)
                     if common_xyz[-1] in gl_map:
@@ -166,7 +208,6 @@ def calibrate_goog_xyz_basis(goog_close, googl_close):
                 else:
                     live_xyz_basis = spot_ratio
 
-        # 24h-ago basis from 15m aligned bars
         g_15 = fetch_json(
             "https://query1.finance.yahoo.com/v8/finance/chart/GOOG?range=5d&interval=15m&includePrePost=true"
         )["chart"]["result"][0]
@@ -210,14 +251,40 @@ def fetch_coinbase_1y(product="PEARL-USD"):
 
 
 def main():
+    prior = {}
+    if OUT.exists():
+        try:
+            prior = json.loads(OUT.read_text(encoding="utf-8"))
+        except Exception:
+            prior = {}
+
     fetched = {}
     for sym in TICKERS:
         fetched[sym] = fetch_yf_1y(sym)
 
+    # Merge fresh CNBC MFQS / NASDAQ regular-session closes if Yahoo Finance's daily bar lags
+    cnbc_quotes = {}
+    try:
+        cnbc_quotes = fetch_cnbc_batch(TICKERS)
+        for sym in TICKERS:
+            q = cnbc_quotes.get(sym)
+            _, _, reg_px, (reg_date, prev_px) = parse_cnbc_quote(q)
+            if reg_px and reg_date:
+                bd = fetched[sym]["byDate"]
+                if reg_date > (fetched[sym]["lastDate"] or ""):
+                    bd[reg_date] = round(reg_px, 2)
+                    dates = sorted(bd.keys())
+                    fetched[sym]["lastDate"] = dates[-1]
+                    fetched[sym]["close"] = bd[dates[-1]]
+                    fetched[sym]["prevClose"] = prev_px or (bd[dates[-2]] if len(dates) >= 2 else bd[dates[-1]])
+    except Exception:
+        pass
+
     try:
         pearl = fetch_coinbase_1y("PEARL-USD")
     except Exception:
-        pearl = {"lastDate": None, "close": None, "byDate": {}}
+        prev_pearl_close = prior.get("closes", {}).get("PEARL")
+        pearl = {"lastDate": None, "close": prev_pearl_close, "byDate": {}}
 
     bptrx_date = fetched["BPTRX"]["lastDate"]
     bptrx_nav = fetched["BPTRX"]["close"]
@@ -227,15 +294,15 @@ def main():
         bd = fetched[sym]["byDate"]
         if target_date in bd:
             return bd[target_date]
-        prior = [d for d in sorted(bd.keys()) if d <= target_date]
-        return bd[prior[-1]] if prior else fetched[sym]["close"]
+        prior_dates = [d for d in sorted(bd.keys()) if d <= target_date]
+        return bd[prior_dates[-1]] if prior_dates else fetched[sym]["close"]
 
     spcx_anchor = close_on_or_before("SPCX", bptrx_date)
     tsla_anchor = close_on_or_before("TSLA", bptrx_date)
     goog_close = fetched["GOOG"]["close"]
     googl_close = fetched["GOOGL"]["close"]
     goog_basis, goog_spot_ratio, goog_perp_ratio, goog_prev_basis, goog_basis_ts = calibrate_goog_xyz_basis(
-        goog_close, googl_close
+        goog_close, googl_close, cnbc_quotes=cnbc_quotes
     )
 
     all_dates = sorted(fetched["GOOG"]["byDate"].keys())
@@ -290,15 +357,19 @@ def main():
             "LLY": align_series(fetched["LLY"]["byDate"], fetched["LLY"]["close"]),
             "BPTRX": align_series(fetched["BPTRX"]["byDate"], bptrx_nav),
             "TSLA": align_series(fetched["TSLA"]["byDate"], fetched["TSLA"]["close"]),
-            "PEARL": align_series(pearl["byDate"], pearl["close"] or 1.62) if pearl["byDate"] else None,
+            "PEARL": (
+                align_series(pearl["byDate"], pearl["close"] or 1.62)
+                if pearl["byDate"]
+                else prior.get("s1y", {}).get("PEARL")
+            ),
         },
     }
 
     OUT.write_text(json.dumps(anchor, separators=(",", ":")), encoding="utf-8")
     print(
         f"Wrote {OUT} ({OUT.stat().st_size:,} bytes): "
-        f"BPTRX={bptrx_nav} ({bptrx_date}), googBasis={goog_basis} "
-        f"(spot={goog_spot_ratio}, perp={goog_perp_ratio}, prev24h={goog_prev_basis})"
+        f"BPTRX={bptrx_nav} ({bptrx_date}), SPCX_anc={spcx_anchor}, TSLA_anc={tsla_anchor}, "
+        f"googBasis={goog_basis} (spot={goog_spot_ratio}, perp={goog_perp_ratio}, prev24h={goog_prev_basis})"
     )
 
 
