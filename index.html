@@ -743,8 +743,10 @@
     .cc-pill.info { background: color-mix(in srgb, #38bdf8 15%, transparent); border-color: color-mix(in srgb, #38bdf8 38%, transparent); color: #38bdf8; }
     .cc-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .cc-cards { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .cc-cards > * { min-width: 0; }
     @media (min-width: 1080px) { .cc-cards { grid-template-columns: repeat(2, 1fr); } }
-    .cc-ticker-card { display: flex; flex-direction: column; gap: 12px; }
+    .cc-ticker-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 100%; overflow: hidden; }
+    .cc-details { min-width: 0; max-width: 100%; overflow: hidden; }
     .cc-pick-box {
       background: color-mix(in srgb, var(--sec) 72%, var(--card));
       border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px;
