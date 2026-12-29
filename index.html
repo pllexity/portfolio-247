@@ -1035,22 +1035,44 @@
         <!-- Ineligible Positions Note -->
         <div id="ccIneligibleNote" class="muted" style="font-size:11.5px;padding:0 4px"></div>
 
-        <!-- Real-Time Data Feed Upgrade (No Brokerage Account Needed) -->
-        <details class="card card-pad cc-details">
+        <!-- True Real-Time OPRA Feed Settings (No Brokerage Account Needed) -->
+        <details id="ccFeedDetails" class="card card-pad cc-details">
           <summary>
-            <span>Real-Time OPRA Feed Settings &amp; Fidelity Workflow</span>
-            <span class="mono muted" style="font-size:11px">Optional Upgrade ▾</span>
+            <span>True Real-Time OPRA Feed (9:30 AM Open · Zero Brokerage)</span>
+            <span id="ccProviderBadge" class="mono muted" style="font-size:11px">Configure Live OPRA ▾</span>
           </summary>
           <div class="gap-col" style="margin-top:12px;font-size:12.5px;line-height:1.5">
             <div class="muted">
-              <b>Zero-Brokerage Default:</b> Pulls full OPRA option chains &amp; Greeks from TradingView (15-min delayed) and reprices every contract in real time via Black-Scholes-Merton against Port's live spot feed (CNBC + TradeXYZ). Always confirm final bid/ask in Fidelity Active Trader Pro or Fidelity.com before submitting your limit order.
+              Connect any <b>data-only OPRA vendor</b> (no brokerage account required; direct browser CORS) for <b>raw, un-estimated real-time OPRA bid/ask/Vol/OI</b> auto-polling from the 9:30:00 AM ET bell, or import a live <b>Fidelity ATP CSV</b> export.
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+              <select id="ccProviderSel" class="cc-inp mono" aria-label="Real-Time OPRA Provider">
+                <option value="tv_bsm">Free Delayed: TradingView 15m + Live BSM</option>
+                <option value="tradytics">LIVE OPRA: Tradytics Plus/Pro ($25–$69/mo)</option>
+                <option value="marketdata">LIVE OPRA: MarketData.app Trader ($30/mo yr)</option>
+                <option value="massive">LIVE OPRA: Massive / Polygon Adv ($199/mo)</option>
+                <option value="thetadata">LIVE OPRA: ThetaData Local Terminal ($32–$80/mo)</option>
+              </select>
+              <select id="ccPollSel" class="cc-inp mono" aria-label="Open-Bell Poll Cadence">
+                <option value="auto">Open-Bell Auto Pace (5s–20s)</option>
+                <option value="5">Fast: Every 5s (MarketData/Massive/Pro)</option>
+                <option value="15">Balanced: Every 15s</option>
+                <option value="22">Safe: Every 22s (Tradytics Plus 10/m)</option>
+              </select>
             </div>
             <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">
-              <input id="ccMdTokenInp" type="password" class="cc-inp mono" placeholder="Optional: MarketData.app API token for true real-time OPRA (market-data-only, no brokerage)" autocomplete="off">
-              <button id="ccSaveTokenBtn" class="cc-mini-btn primary mono" style="padding:9px 12px">Save Token</button>
+              <input id="ccApiKeyInp" type="password" class="cc-inp mono" placeholder="Paste API key / token (or ThetaTerminal URL e.g. http://127.0.0.1:25510)" autocomplete="off">
+              <button id="ccSaveTokenBtn" class="cc-mini-btn primary mono" style="padding:9px 14px">Connect Live</button>
             </div>
-            <div class="muted" style="font-size:11.5px">
-              Stored strictly in your device's localStorage — never uploaded or committed. MarketData.app is a market-data subscription (not a brokerage account), offering a free starter tier and ~$12–$30/mo real-time OPRA plans. Leave blank to use the free TradingView OPRA + Live BSM engine.
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border)">
+              <span class="muted" style="font-size:11.5px"><b>$0 Fidelity ATP Real-Time Import:</b> In Active Trader Pro → Option Chain → right-click header → Export CSV, then load here:</span>
+              <label class="cc-mini-btn mono" style="cursor:pointer">
+                ↑ Import Fidelity ATP CSV
+                <input id="ccCsvInp" type="file" accept=".csv,text/csv" style="display:none">
+              </label>
+            </div>
+            <div class="muted" style="font-size:11px">
+              Keys stay strictly in your device's <code>localStorage</code> and go directly from your browser to the OPRA vendor (never uploaded to GitHub). When a Live OPRA provider is active, Port displays <b>raw OPRA quotes only</b> (no BSM price estimation) and alerts immediately on errors.
             </div>
           </div>
         </details>
@@ -1221,7 +1243,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v21 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v22 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -5090,17 +5112,27 @@
       weekly:   { label: 'Weekly',     minDelta: 0.045, maxDelta: 0.105, minDte: 1, maxDte: 8,  btcTarget: 0.55, rollDelta: 0.24, minBid: 0.06 },
       balanced: { label: 'Balanced',   minDelta: 0.08, maxDelta: 0.145, minDte: 5, maxDte: 16, btcTarget: 0.50, rollDelta: 0.28, minBid: 0.12 },
     };
+    const OPT_PROVIDER_LABELS = {
+      tv_bsm: 'OPRA 15m + Live BSM',
+      tradytics: 'LIVE OPRA · Tradytics',
+      marketdata: 'LIVE OPRA · MarketData',
+      massive: 'LIVE OPRA · Massive',
+      thetadata: 'LIVE OPRA · ThetaData',
+    };
 
     const optState = {
       profile: 'ultra',
       alertsOn: false,
-      mdToken: '',
+      provider: 'tv_bsm',
+      apiKey: '',
+      pollMode: 'auto',
       positions: [],       // [{ id, sym, strike, exp, qty, entryCredit, openedAt }]
       chains: {},          // { SYM: { fetchedAt, source, isRealTime, contracts: [...] } }
       fetching: false,
       lastError: '',
-      alertedKeys: {},     // dedupe alerts per session/day
-      expanded: {},        // { SYM: true }
+      alertedKeys: {},
+      expanded: {},
+      pollTimer: null,
     };
 
     function loadOptState() {
@@ -5109,12 +5141,25 @@
         if (raw && typeof raw === 'object') {
           if (OPT_PROFILES[raw.profile]) optState.profile = raw.profile;
           optState.alertsOn = !!raw.alertsOn;
-          optState.mdToken = typeof raw.mdToken === 'string' ? raw.mdToken.trim() : '';
+          // Migrate legacy v21 mdToken seamlessly
+          if (raw.provider && OPT_PROVIDER_LABELS[raw.provider]) {
+            optState.provider = raw.provider;
+            optState.apiKey = typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '';
+          } else if (typeof raw.mdToken === 'string' && raw.mdToken.trim()) {
+            optState.provider = 'marketdata';
+            optState.apiKey = raw.mdToken.trim();
+          }
+          if (raw.pollMode) optState.pollMode = raw.pollMode;
           if (Array.isArray(raw.positions)) optState.positions = raw.positions.slice(0, 40);
         }
       } catch (_) {}
-      const inp = document.getElementById('ccMdTokenInp');
-      if (inp && optState.mdToken) inp.value = optState.mdToken;
+      const sel = document.getElementById('ccProviderSel');
+      const inp = document.getElementById('ccApiKeyInp');
+      const psel = document.getElementById('ccPollSel');
+      if (sel) sel.value = optState.provider;
+      if (inp && optState.apiKey) inp.value = optState.apiKey;
+      if (psel) psel.value = optState.pollMode;
+      scheduleOptPollLoop();
     }
 
     function saveOptState() {
@@ -5122,7 +5167,9 @@
         localStorage.setItem(OPT_STORE_KEY, JSON.stringify({
           profile: optState.profile,
           alertsOn: optState.alertsOn,
-          mdToken: optState.mdToken,
+          provider: optState.provider,
+          apiKey: optState.apiKey,
+          pollMode: optState.pollMode,
           positions: optState.positions,
         }));
       } catch (_) {}
@@ -5139,7 +5186,7 @@
     }
     function normPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
 
-    // Exact Black-Scholes-Merton European Call Pricer + Live Greeks
+    // Black-Scholes-Merton European Call Pricer (used for Prob OTM + delayed mode repricing)
     function bsmCall(S, K, T, iv, r = 0.045) {
       if (!(S > 0) || !(K > 0)) return { price: 0, delta: 0, theta: 0, probOtm: 1 };
       const t = Math.max(T, 1 / (365 * 24));
@@ -5152,49 +5199,48 @@
       const disc = Math.exp(-r * t);
       const price = Math.max(0, S * nd1 - K * disc * nd2);
       const thetaAnn = -(S * normPdf(d1) * sig) / (2 * Math.sqrt(t)) - r * K * disc * nd2;
-      return {
-        price,
-        delta: nd1,
-        theta: thetaAnn / 365,
-        probOtm: Math.max(0, Math.min(1, 1 - nd2)),
-      };
+      return { price, delta: nd1, theta: thetaAnn / 365, probOtm: Math.max(0, Math.min(1, 1 - nd2)) };
+    }
+
+    function isoToExpInt(isoStr) {
+      const m = String(isoStr || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return 0;
+      return parseInt(m[1], 10) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10);
     }
 
     function parseExpIntToUtcMs(expInt) {
       const y = Math.floor(expInt / 10000);
       const m = Math.floor((expInt % 10000) / 100);
       const d = expInt % 100;
-      // 4:00 PM ET (approx 20:00 or 21:00 UTC; use 20:30 UTC midpoint, <0.02% T impact)
       return Date.UTC(y, m - 1, d, 20, 30, 0);
     }
 
     function fmtExpShort(expInt) {
-      const y = Math.floor(expInt / 10000);
       const m = Math.floor((expInt % 10000) / 100);
       const d = expInt % 100;
       const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       return `${months[(m - 1) % 12]} ${d}`;
     }
 
-    // DST-Safe New York Session Clock & Intraday Entry Window
     function getNySessionWindow() {
       const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+        timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
       }).formatToParts(new Date());
       const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
       const wd = map.weekday;
       const hh = parseInt(map.hour, 10) % 24;
       const mm = parseInt(map.minute, 10);
+      const ss = parseInt(map.second, 10);
       const mins = hh * 60 + mm;
-      const clock = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} ET`;
+      const clock = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')} ET`;
       const isWknd = (wd === 'Sat' || wd === 'Sun');
-      if (isWknd) return { code: 'EXTENDED', tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — live BSM repricing tracks after-hours/crypto spot. Prep limit orders for next 9:45 AM ET prime window.' };
-      if (mins >= 585 && mins <= 645) return { code: 'PRIME', tone: 'prime', pill: `PRIME SELL WINDOW · ${clock}`, note: 'Optimal 9:45–10:45 AM ET window: opening spreads settled while intraday spot & IV average +12 to +27 bps above daily mean.' };
-      if (mins >= 570 && mins < 585) return { code: 'OPEN', tone: 'warn', pill: `OPENING AUCTION · ${clock}`, note: 'First 15 min after bell — spreads are widest. Wait until 9:45 AM ET for clean fills.' };
-      if (mins > 645 && mins < 840) return { code: 'MIDDAY', tone: 'neutral', pill: `MIDDAY SESSION · ${clock}`, note: 'Normal liquidity (TSLA intraday strength extends to ~11:00 AM ET). Favor green tickers only.' };
-      if (mins >= 840 && mins <= 930) return { code: 'AVOID', tone: 'warn', pill: `CAUTION WINDOW · ${clock}`, note: '2:00–3:30 PM ET historically averages −11 to −22 bps intraday weakness. Avoid selling calls into afternoon dips.' };
-      if (mins > 930 && mins <= 960) return { code: 'CLOSE', tone: 'neutral', pill: `POWER HOUR · ${clock}`, note: 'Final 30 min before close — good for buying back 50%+ decayed calls; cautious on new shorts.' };
-      return { code: 'EXTENDED', tone: 'neutral', pill: `EXTENDED HRS · ${clock}`, note: 'Options market closed — showing latest OPRA chains repriced live via BSM against Port real-time spot. Ready limit orders for 9:45 AM ET.' };
+      if (isWknd) return { code: 'EXTENDED', isRth: false, isBellBurst: false, tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — live OPRA quotes resume at 9:30:00 AM ET Monday.' };
+      if (mins >= 570 && mins < 585) return { code: 'OPEN', isRth: true, isBellBurst: true, tone: 'prime', pill: `OPENING BELL · ${clock}`, note: '9:30–9:45 AM ET Opening Bell: live OPRA spreads tightening. Ready for 9:45 AM peak fills.' };
+      if (mins >= 585 && mins <= 645) return { code: 'PRIME', isRth: true, isBellBurst: true, tone: 'prime', pill: `PRIME SELL WINDOW · ${clock}`, note: 'Optimal 9:45–10:45 AM ET window: spreads settled while intraday spot & IV average +12 to +27 bps above daily mean.' };
+      if (mins > 645 && mins < 840) return { code: 'MIDDAY', isRth: true, isBellBurst: false, tone: 'neutral', pill: `MIDDAY SESSION · ${clock}`, note: 'Normal liquidity (TSLA intraday strength extends to ~11:00 AM ET). Favor green tickers only.' };
+      if (mins >= 840 && mins <= 930) return { code: 'AVOID', isRth: true, isBellBurst: false, tone: 'warn', pill: `CAUTION WINDOW · ${clock}`, note: '2:00–3:30 PM ET historically averages −11 to −22 bps intraday weakness. Avoid selling calls into afternoon dips.' };
+      if (mins > 930 && mins <= 960) return { code: 'CLOSE', isRth: true, isBellBurst: false, tone: 'neutral', pill: `POWER HOUR · ${clock}`, note: 'Final 30 min before close — ideal for buying back 50%+ decayed calls; cautious on new shorts.' };
+      return { code: 'EXTENDED', isRth: false, isBellBurst: false, tone: 'neutral', pill: `EXTENDED HRS · ${clock}`, note: 'Options market closed — showing latest OPRA chains. Auto-ramps to fast polling at 9:30:00 AM ET.' };
     }
 
     function getEligibleHoldings() {
@@ -5204,66 +5250,48 @@
       for (const h of items) {
         if (h.type === 'cash' || h.type === 'crypto') continue;
         const cts = Math.floor((h.shares || 0) / 100);
-        if (h.type === 'stock' && cts >= 1) {
-          eligible.push({ ...h, contracts: cts });
-        } else {
-          ineligible.push(h);
-        }
+        if (h.type === 'stock' && cts >= 1) eligible.push({ ...h, contracts: cts });
+        else ineligible.push(h);
       }
       return { eligible, ineligible };
     }
 
-    async function fetchTvChainForSymbol(sym) {
-      const exchanges = ['NASDAQ', 'NYSE'];
-      for (const ex of exchanges) {
-        const body = JSON.stringify({
-          columns: ['strike', 'expiration', 'option-type', 'bid', 'ask', 'delta', 'gamma', 'theta', 'vega', 'iv', 'theoPrice', 'update_mode'],
-          filter: [
-            { left: 'underlying_symbol', operation: 'equal', right: `${ex}:${sym}` },
-            { left: 'option-type', operation: 'equal', right: 'call' },
-            { left: 'delta', operation: 'in_range', right: [0.02, 0.30] }
-          ],
-          ignore_unknown_fields: true,
-          index_filters: [{ name: 'underlying_symbol', values: [`${ex}:${sym}`] }]
+    // --- Provider 1: Tradytics Live OPRA Chain (Direct CORS, $24.92/mo yr Plus or Pro) ---
+    async function fetchTradyticsChain(sym, apiKey) {
+      const url = `https://tradytics.com/api/public/v1/options/chain?symbol=${encodeURIComponent(sym)}&type=call&min_dte=1&max_dte=20&min_delta=0.02&max_delta=0.30&limit=250&apiKey=${encodeURIComponent(apiKey)}`;
+      const res = await fetchWithTimeout(url, {}, 9000);
+      if (!res.ok) throw new Error(`Tradytics HTTP ${res.status}`);
+      const d = await res.json();
+      const rows = Array.isArray(d.data) ? d.data : (Array.isArray(d.results) ? d.results : (Array.isArray(d) ? d : []));
+      const nowMs = Date.now();
+      const contracts = [];
+      for (const r of rows) {
+        const expInt = isoToExpInt(r.expiry || r.expiration);
+        const strike = Number(r.strike);
+        if (!expInt || !(strike > 0)) continue;
+        const expMs = parseExpIntToUtcMs(expInt);
+        const dte = typeof r.dte === 'number' ? r.dte : Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
+        const b = Number(r.bid || 0);
+        const a = Number(r.ask || b);
+        const mid = Number(r.mid || (b > 0 && a > 0 ? (b + a) / 2 : (r.last || 0)));
+        const ivVal = Number(r.iv || 0.35);
+        contracts.push({
+          osi: r.contract || `${sym}${expInt}C${strike}`,
+          strike, exp: expInt, expMs, dte,
+          bid: b, ask: a, opraMid: mid,
+          opraDelta: Math.abs(Number(r.delta || 0)),
+          gamma: Number(r.gamma || 0),
+          opraTheta: Number(r.theta || 0),
+          iv: ivVal > 3 ? ivVal / 100 : ivVal,
+          vol: r.volume != null ? Number(r.volume) : null,
+          oi: r.open_interest != null ? Number(r.open_interest) : null,
+          umode: 'realtime_opra',
         });
-        const res = await fetchWithTimeout('https://scanner.tradingview.com/options/scan2?label-product=options-builder', {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body,
-        }, 9000);
-        if (!res.ok) continue;
-        const data = await res.json();
-        const syms = data?.symbols || [];
-        if (!syms.length) continue;
-        const nowMs = Date.now();
-        const contracts = [];
-        for (const item of syms) {
-          const f = item.f || [];
-          const [strike, exp, otype, bid, ask, delta, gamma, theta, vega, iv, theo, umode] = f;
-          if (!strike || !exp) continue;
-          const expMs = parseExpIntToUtcMs(exp);
-          const dte = Math.max(0, Math.ceil((expMs - nowMs) / 86400000));
-          if (dte < 1 || dte > 22) continue;
-          const b = typeof bid === 'number' && isFinite(bid) ? bid : 0;
-          const a = typeof ask === 'number' && isFinite(ask) ? ask : b;
-          const mid = b > 0 && a > 0 ? (b + a) / 2 : (typeof theo === 'number' ? theo : b);
-          const ivDec = (typeof iv === 'number' && iv > 0) ? (iv > 3 ? iv / 100 : iv) : 0.35;
-          contracts.push({
-            osi: item.s,
-            strike, exp, expMs, dte,
-            bid: b, ask: a, opraMid: mid,
-            opraDelta: typeof delta === 'number' ? delta : 0,
-            gamma: typeof gamma === 'number' ? gamma : 0,
-            opraTheta: typeof theta === 'number' ? theta : 0,
-            iv: ivDec,
-            umode: umode || 'delayed_streaming_900',
-          });
-        }
-        return { fetchedAt: nowMs, source: 'TradingView OPRA', isRealTime: false, contracts };
       }
-      return { fetchedAt: Date.now(), source: 'TradingView OPRA', isRealTime: false, contracts: [] };
+      return { fetchedAt: nowMs, source: 'LIVE OPRA · Tradytics', isRealTime: true, contracts };
     }
 
+    // --- Provider 2: MarketData.app Live OPRA Chain (Direct CORS, Trader Plan) ---
     async function fetchMarketDataChain(sym, token) {
       const today = todayNyIso();
       const maxD = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
@@ -5286,18 +5314,203 @@
         contracts.push({
           osi: d.optionSymbol?.[i] || `${sym}${expInt}C${d.strike[i]}`,
           strike: Number(d.strike[i]),
-          exp: expInt,
-          expMs: expEpoch,
-          dte,
+          exp: expInt, expMs: expEpoch, dte,
           bid: b, ask: a, opraMid: mid,
-          opraDelta: Number(d.delta?.[i] || 0),
+          opraDelta: Math.abs(Number(d.delta?.[i] || 0)),
           gamma: Number(d.gamma?.[i] || 0),
           opraTheta: Number(d.theta?.[i] || 0),
           iv: ivVal > 3 ? ivVal / 100 : ivVal,
+          vol: d.volume?.[i] != null ? Number(d.volume[i]) : null,
+          oi: d.openInterest?.[i] != null ? Number(d.openInterest[i]) : null,
           umode: 'realtime_opra',
         });
       }
-      return { fetchedAt: nowMs, source: 'MarketData Real-Time OPRA', isRealTime: true, contracts };
+      return { fetchedAt: nowMs, source: 'LIVE OPRA · MarketData', isRealTime: true, contracts };
+    }
+
+    // --- Provider 3: Massive (Polygon.io) Options Advanced Snapshot (Direct CORS) ---
+    async function fetchMassiveChain(sym, apiKey) {
+      const today = todayNyIso();
+      const maxD = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
+      const url = `https://api.massive.com/v3/snapshot/options/${encodeURIComponent(sym)}?contract_type=call&expiration_date.gte=${today}&expiration_date.lte=${maxD}&limit=250&apiKey=${encodeURIComponent(apiKey)}`;
+      const res = await fetchWithTimeout(url, {}, 9000);
+      if (!res.ok) throw new Error(`Massive HTTP ${res.status}`);
+      const d = await res.json();
+      const rows = Array.isArray(d.results) ? d.results : [];
+      const nowMs = Date.now();
+      const contracts = [];
+      for (const r of rows) {
+        const det = r.details || {};
+        const lq = r.last_quote || {};
+        const gr = r.greeks || {};
+        const expInt = isoToExpInt(det.expiration_date);
+        const strike = Number(det.strike_price);
+        if (!expInt || !(strike > 0)) continue;
+        const expMs = parseExpIntToUtcMs(expInt);
+        const dte = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
+        const b = Number(lq.bid || 0);
+        const a = Number(lq.ask || b);
+        const mid = Number(lq.midpoint || (b > 0 && a > 0 ? (b + a) / 2 : 0));
+        const ivVal = Number(r.implied_volatility || 0.35);
+        contracts.push({
+          osi: det.ticker || `${sym}${expInt}C${strike}`,
+          strike, exp: expInt, expMs, dte,
+          bid: b, ask: a, opraMid: mid,
+          opraDelta: Math.abs(Number(gr.delta || 0)),
+          gamma: Number(gr.gamma || 0),
+          opraTheta: Number(gr.theta || 0),
+          iv: ivVal > 3 ? ivVal / 100 : ivVal,
+          vol: r.day?.volume != null ? Number(r.day.volume) : null,
+          oi: r.open_interest != null ? Number(r.open_interest) : null,
+          umode: 'realtime_opra',
+        });
+      }
+      return { fetchedAt: nowMs, source: 'LIVE OPRA · Massive', isRealTime: true, contracts };
+    }
+
+    // --- Provider 4: ThetaData Local Terminal (http://127.0.0.1:25510) ---
+    async function fetchThetaDataChain(sym, baseUrl) {
+      const root = (baseUrl || 'http://127.0.0.1:25510').replace(/\/+$/, '');
+      const url = `${root}/v2/bulk_snapshot/option/greeks?root=${encodeURIComponent(sym)}&exp=0`;
+      const res = await fetchWithTimeout(url, {}, 7000);
+      if (!res.ok) throw new Error(`ThetaData HTTP ${res.status}`);
+      const d = await res.json();
+      const fmt = d?.header?.format || [];
+      const rows = Array.isArray(d?.response) ? d.response : [];
+      const idxOf = (k) => fmt.indexOf(k);
+      const iBid = idxOf('bid'), iAsk = idxOf('ask'), iDelta = idxOf('delta'), iTheta = idxOf('theta'), iIv = idxOf('implied_vol');
+      const nowMs = Date.now();
+      const contracts = [];
+      for (const item of rows) {
+        const c = item.contract || {};
+        if (String(c.right || '').toUpperCase() !== 'C') continue;
+        const expInt = Number(c.expiration);
+        const strike = Number(c.strike) / 1000; // ThetaData strikes are in thousandths
+        if (!expInt || !(strike > 0)) continue;
+        const expMs = parseExpIntToUtcMs(expInt);
+        const dte = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
+        if (dte < 1 || dte > 22) continue;
+        const tick = Array.isArray(item.ticks?.[0]) ? item.ticks[0] : [];
+        const b = iBid >= 0 ? Number(tick[iBid] || 0) : 0;
+        const a = iAsk >= 0 ? Number(tick[iAsk] || b) : b;
+        const mid = b > 0 && a > 0 ? (b + a) / 2 : b;
+        const ivVal = iIv >= 0 ? Number(tick[iIv] || 0.35) : 0.35;
+        contracts.push({
+          osi: `${sym}${expInt}C${strike}`,
+          strike, exp: expInt, expMs, dte,
+          bid: b, ask: a, opraMid: mid,
+          opraDelta: iDelta >= 0 ? Math.abs(Number(tick[iDelta] || 0)) : 0,
+          gamma: 0,
+          opraTheta: iTheta >= 0 ? Number(tick[iTheta] || 0) : 0,
+          iv: ivVal > 3 ? ivVal / 100 : ivVal,
+          vol: null, oi: null,
+          umode: 'realtime_opra',
+        });
+      }
+      return { fetchedAt: nowMs, source: 'LIVE OPRA · ThetaData', isRealTime: true, contracts };
+    }
+
+    // --- Free Fallback: TradingView OPRA (15m delayed) + Live BSM Repricing ---
+    async function fetchTvChainForSymbol(sym) {
+      const exchanges = ['NASDAQ', 'NYSE'];
+      for (const ex of exchanges) {
+        const body = JSON.stringify({
+          columns: ['strike', 'expiration', 'option-type', 'bid', 'ask', 'delta', 'gamma', 'theta', 'vega', 'iv', 'theoPrice', 'update_mode'],
+          filter: [
+            { left: 'underlying_symbol', operation: 'equal', right: `${ex}:${sym}` },
+            { left: 'option-type', operation: 'equal', right: 'call' },
+            { left: 'delta', operation: 'in_range', right: [0.02, 0.30] }
+          ],
+          ignore_unknown_fields: true,
+          index_filters: [{ name: 'underlying_symbol', values: [`${ex}:${sym}`] }]
+        });
+        const res = await fetchWithTimeout('https://scanner.tradingview.com/options/scan2?label-product=options-builder', {
+          method: 'POST', headers: { 'Content-Type': 'text/plain' }, body,
+        }, 9000);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const syms = data?.symbols || [];
+        if (!syms.length) continue;
+        const nowMs = Date.now();
+        const contracts = [];
+        for (const item of syms) {
+          const [strike, exp, otype, bid, ask, delta, gamma, theta, vega, iv, theo, umode] = item.f || [];
+          if (!strike || !exp) continue;
+          const expMs = parseExpIntToUtcMs(exp);
+          const dte = Math.max(0, Math.ceil((expMs - nowMs) / 86400000));
+          if (dte < 1 || dte > 22) continue;
+          const b = typeof bid === 'number' && isFinite(bid) ? bid : 0;
+          const a = typeof ask === 'number' && isFinite(ask) ? ask : b;
+          const mid = b > 0 && a > 0 ? (b + a) / 2 : (typeof theo === 'number' ? theo : b);
+          const ivDec = (typeof iv === 'number' && iv > 0) ? (iv > 3 ? iv / 100 : iv) : 0.35;
+          contracts.push({
+            osi: item.s, strike, exp, expMs, dte,
+            bid: b, ask: a, opraMid: mid,
+            opraDelta: typeof delta === 'number' ? Math.abs(delta) : 0,
+            gamma: typeof gamma === 'number' ? gamma : 0,
+            opraTheta: typeof theta === 'number' ? theta : 0,
+            iv: ivDec, vol: null, oi: null,
+            umode: umode || 'delayed_streaming_900',
+          });
+        }
+        return { fetchedAt: nowMs, source: 'OPRA 15m + Live BSM', isRealTime: false, contracts };
+      }
+      return { fetchedAt: Date.now(), source: 'OPRA 15m + Live BSM', isRealTime: false, contracts: [] };
+    }
+
+    // --- Fidelity Active Trader Pro (ATP) Live Option Chain CSV Importer ($0) ---
+    function parseFidelityAtpCsv(text) {
+      const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const bySym = {};
+      const nowMs = Date.now();
+      const occRe = /(?:-)?([A-Z]{1,5})(\d{2})(\d{2})(\d{2})C(\d+(?:\.\d+)?)/;
+      for (const line of lines) {
+        const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        const m = line.match(occRe);
+        if (!m) continue;
+        const sym = m[1];
+        const expInt = (2000 + parseInt(m[2], 10)) * 10000 + parseInt(m[3], 10) * 100 + parseInt(m[4], 10);
+        const strike = parseFloat(m[5]);
+        const nums = cols.map(x => parseFloat(x.replace(/[$,%]/g, ''))).filter(n => isFinite(n));
+        // Best-effort locate bid/ask from Fidelity ATP export columns
+        const bid = nums.find(n => n > 0 && n < strike * 0.5) || 0;
+        const ask = nums.find((n, idx) => idx > 0 && n >= bid && n < strike * 0.5) || bid;
+        const mid = bid > 0 && ask > 0 ? (bid + ask) / 2 : bid;
+        const expMs = parseExpIntToUtcMs(expInt);
+        const dte = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
+        if (!bySym[sym]) bySym[sym] = [];
+        bySym[sym].push({
+          osi: `${sym}${expInt}C${strike}`, strike, exp: expInt, expMs, dte,
+          bid, ask, opraMid: mid, opraDelta: 0, gamma: 0, opraTheta: 0, iv: 0.35, vol: null, oi: null, umode: 'fidelity_atp_csv',
+        });
+      }
+      let imported = 0;
+      for (const [sym, contracts] of Object.entries(bySym)) {
+        optState.chains[sym] = { fetchedAt: nowMs, source: 'LIVE OPRA · Fidelity ATP CSV', isRealTime: true, contracts };
+        imported += contracts.length;
+      }
+      return imported;
+    }
+
+    function getActivePollIntervalMs() {
+      const win = getNySessionWindow();
+      const isLiveVendor = optState.provider !== 'tv_bsm' && (optState.apiKey || optState.provider === 'thetadata');
+      if (!isLiveVendor) return 45000;
+      if (optState.pollMode !== 'auto') return Math.max(5, parseInt(optState.pollMode, 10) || 15) * 1000;
+      if (!win.isRth) return 60000;
+      // Opening bell & prime window (9:30–10:45 AM ET): maximum safe real-time cadence
+      if (optState.provider === 'tradytics') return win.isBellBurst ? 22000 : 30000; // safely <= 10 req/min on Plus for 3 tickers
+      return win.isBellBurst ? 5000 : 12000;
+    }
+
+    function scheduleOptPollLoop() {
+      if (optState.pollTimer) clearInterval(optState.pollTimer);
+      optState.pollTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (st.tab === 'calls' || optState.positions.length > 0 || optState.alertsOn) {
+          ensureOptionsScan(false);
+        }
+      }, 4000);
     }
 
     async function ensureOptionsScan(force = false) {
@@ -5305,26 +5518,32 @@
       const { eligible } = getEligibleHoldings();
       if (!eligible.length) return;
       const now = Date.now();
-      const stale = force || eligible.some(h => !optState.chains[h.symbol] || (now - optState.chains[h.symbol].fetchedAt) > 45000);
+      const ttl = getActivePollIntervalMs();
+      const stale = force || eligible.some(h => !optState.chains[h.symbol] || (now - optState.chains[h.symbol].fetchedAt) >= ttl);
       if (!stale) return;
+
       optState.fetching = true;
       optState.lastError = '';
       const scanBtn = document.getElementById('ccScanNowBtn');
       if (scanBtn) scanBtn.textContent = 'Scanning…';
+      const prov = optState.provider;
+      const key = optState.apiKey;
+      const useLive = prov !== 'tv_bsm' && (key || prov === 'thetadata');
+
       try {
         await Promise.all(eligible.map(async (h) => {
           try {
-            if (optState.mdToken) {
-              try {
-                optState.chains[h.symbol] = await fetchMarketDataChain(h.symbol, optState.mdToken);
-                return;
-              } catch (e) {
-                optState.lastError = `MarketData fallback (${e.message})`;
-              }
+            if (useLive) {
+              if (prov === 'tradytics') optState.chains[h.symbol] = await fetchTradyticsChain(h.symbol, key);
+              else if (prov === 'marketdata') optState.chains[h.symbol] = await fetchMarketDataChain(h.symbol, key);
+              else if (prov === 'massive') optState.chains[h.symbol] = await fetchMassiveChain(h.symbol, key);
+              else if (prov === 'thetadata') optState.chains[h.symbol] = await fetchThetaDataChain(h.symbol, key);
+            } else {
+              optState.chains[h.symbol] = await fetchTvChainForSymbol(h.symbol);
             }
-            optState.chains[h.symbol] = await fetchTvChainForSymbol(h.symbol);
           } catch (e) {
-            optState.lastError = e.message || 'Scan error';
+            // Strict Real-Time Integrity: never disguise a failed live OPRA call as a silent delayed estimate!
+            optState.lastError = `${OPT_PROVIDER_LABELS[prov] || prov}: ${e.message || 'error'}`;
           }
         }));
       } finally {
@@ -5335,7 +5554,6 @@
       }
     }
 
-    // Reprice every contract against live spot and score for conservative covered calls
     function scoreContractsForHolding(h, chain, prof, win) {
       if (!chain || !chain.contracts.length) return [];
       const S = h.price;
@@ -5344,35 +5562,38 @@
       const scored = [];
       for (const c of chain.contracts) {
         if (c.dte < prof.minDte || c.dte > prof.maxDte) continue;
-        if (c.strike <= S * 1.01) continue; // strictly OTM
+        if (c.strike <= S * 1.01) continue;
         const T = Math.max(1 / (365 * 24), (c.expMs - nowMs) / (365 * 86400000));
-        const live = bsmCall(S, c.strike, T, c.iv);
-        const liveDelta = chain.isRealTime && c.opraDelta > 0 ? c.opraDelta : live.delta;
+        const bsm = bsmCall(S, c.strike, T, c.iv);
+        // When Live OPRA is connected, use RAW OPRA bid/ask/mid/delta/theta directly (zero price estimation!)
+        const isRawRt = !!chain.isRealTime;
+        const liveDelta = (isRawRt && c.opraDelta > 0) ? c.opraDelta : bsm.delta;
         if (liveDelta < prof.minDelta || liveDelta > prof.maxDelta) continue;
-        const estMid = chain.isRealTime ? c.opraMid : (live.price > 0.005 ? live.price : c.opraMid);
-        const estBid = chain.isRealTime ? c.bid : Math.max(0.01, estMid - Math.max(0.01, (c.ask - c.bid) / 2));
-        if (Math.max(c.bid, estBid) < prof.minBid) continue;
+        const displayMid = isRawRt ? c.opraMid : (bsm.price > 0.005 ? bsm.price : c.opraMid);
+        const displayBid = isRawRt ? c.bid : Math.max(0.01, displayMid - Math.max(0.01, (c.ask - c.bid) / 2));
+        if (Math.max(c.bid, displayBid) < prof.minBid) continue;
 
         const cushionPct = ((c.strike - S) / S) * 100;
-        const probOtm = live.probOtm * 100;
+        const probOtm = bsm.probOtm * 100;
         const spread = Math.max(0, c.ask - c.bid);
-        const spreadPct = c.opraMid > 0 ? (spread / c.opraMid) * 100 : 20;
-        const cycleYieldPct = (estMid / S) * 100;
+        const spreadPct = displayMid > 0 ? (spread / displayMid) * 100 : 20;
+        const cycleYieldPct = (displayMid / S) * 100;
         const annYieldPct = cycleYieldPct * (365 / Math.max(1, c.dte));
-        const dailyTheta = Math.abs(live.theta);
+        const dailyTheta = (isRawRt && c.opraTheta) ? Math.abs(c.opraTheta) : Math.abs(bsm.theta);
         const thetaPerDelta = liveDelta > 0.005 ? dailyTheta / liveDelta : 0;
 
-        // Composite Conservative Score (0..100)
         const safetyPts = Math.min(45, Math.max(0, (probOtm - 80) * 2.4) + Math.min(12, cushionPct * 1.1));
         const decayPts = Math.min(30, annYieldPct * 0.9 + thetaPerDelta * 12);
-        const liqPts = Math.max(0, Math.min(15, 15 - Math.max(0, spreadPct - 4) * 0.6));
-        const timingPts = (isGreen ? 6 : 0) + (win.code === 'PRIME' ? 4 : (win.code === 'MIDDAY' ? 2 : 0));
+        const oiBonus = (c.oi != null && c.oi >= 200) ? 3 : 0;
+        const liqPts = Math.max(0, Math.min(15, 12 + oiBonus - Math.max(0, spreadPct - 4) * 0.6));
+        const timingPts = (isGreen ? 6 : 0) + (win.code === 'PRIME' ? 4 : (win.code === 'OPEN' || win.code === 'MIDDAY' ? 2 : 0));
         const score = Math.round(Math.max(1, Math.min(99, safetyPts + decayPts + liqPts + timingPts)));
 
         scored.push({
           ...c,
-          liveMid: estMid,
-          liveBid: estBid,
+          isRawRt,
+          liveMid: displayMid,
+          liveBid: displayBid,
           liveDelta,
           liveTheta: -dailyTheta,
           probOtm,
@@ -5380,8 +5601,8 @@
           spreadPct,
           cycleYieldPct,
           annYieldPct,
-          totalCredit: estMid * 100 * h.contracts,
-          btcLimit: Math.max(0.02, +(estMid * (1 - prof.btcTarget)).toFixed(2)),
+          totalCredit: displayMid * 100 * h.contracts,
+          btcLimit: Math.max(0.02, +(displayMid * (1 - prof.btcTarget)).toFixed(2)),
           score,
         });
       }
@@ -5406,34 +5627,33 @@
       const bySym = new Map(items.map(x => [x.symbol, x]));
       let hasHotSignal = false;
 
-      // 1. Check active tracked short calls for 50% Profit-Take or Roll/Defend warning
       for (const p of optState.positions) {
         const h = bySym.get(p.sym);
         if (!h) continue;
         const ch = optState.chains[p.sym];
         const match = ch?.contracts.find(c => c.exp === p.exp && Math.abs(c.strike - p.strike) < 0.01);
         const T = Math.max(1 / (365 * 24), (parseExpIntToUtcMs(p.exp) - Date.now()) / (365 * 86400000));
-        const live = bsmCall(h.price, p.strike, T, match?.iv || 0.36);
-        const curPx = (ch?.isRealTime && match) ? match.opraMid : live.price;
+        const bsm = bsmCall(h.price, p.strike, T, match?.iv || 0.36);
+        const curPx = (ch?.isRealTime && match) ? match.opraMid : bsm.price;
+        const curDelta = (ch?.isRealTime && match?.opraDelta) ? match.opraDelta : bsm.delta;
         const captured = p.entryCredit > 0 ? (p.entryCredit - curPx) / p.entryCredit : 0;
         const cushion = ((p.strike - h.price) / h.price) * 100;
         if (captured >= prof.btcTarget) {
           hasHotSignal = true;
-          sendOptAlert(`btc_${p.id}`, `🎯 Take Profit: ${p.sym} $${p.strike}C`, `${Math.round(captured * 100)}% decay captured — BTC around $${curPx.toFixed(2)}`);
-        } else if (live.delta >= prof.rollDelta || cushion <= 2.5) {
+          sendOptAlert(`btc_${p.id}`, `🎯 Take Profit: ${p.sym} $${p.strike}C`, `${Math.round(captured * 100)}% decay captured — BTC @$${curPx.toFixed(2)}`);
+        } else if (curDelta >= prof.rollDelta || cushion <= 2.5) {
           hasHotSignal = true;
-          sendOptAlert(`roll_${p.id}`, `⚠️ Defend Shares: ${p.sym} $${p.strike}C`, `Live Δ ${live.delta.toFixed(2)} (${cushion.toFixed(1)}% OTM) — consider rolling up & out`);
+          sendOptAlert(`roll_${p.id}`, `⚠️ Defend Shares: ${p.sym} $${p.strike}C`, `Δ ${curDelta.toFixed(2)} (${cushion.toFixed(1)}% OTM) — consider rolling up & out`);
         }
       }
 
-      // 2. Check for prime green-day selling opportunities
       for (const h of eligible) {
         const ch = optState.chains[h.symbol];
         const list = scoreContractsForHolding(h, ch, prof, win);
         const top = list[0];
-        if (top && top.score >= 76 && h.chg24Pct >= 0.50 && (win.code === 'PRIME' || win.code === 'MIDDAY')) {
+        if (top && top.score >= 76 && h.chg24Pct >= 0.50 && (win.code === 'PRIME' || win.code === 'OPEN' || win.code === 'MIDDAY')) {
           hasHotSignal = true;
-          sendOptAlert(`sell_${h.symbol}_${todayNyIso()}`, `⚡ Prime Call Window: ${h.symbol}`, `${fmtExpShort(top.exp)} $${top.strike}C (${top.probOtm.toFixed(0)}% OTM · est $${top.liveMid.toFixed(2)})`);
+          sendOptAlert(`sell_${h.symbol}_${todayNyIso()}`, `⚡ Prime Call Window: ${h.symbol}`, `${fmtExpShort(top.exp)} $${top.strike}C (${top.probOtm.toFixed(0)}% OTM · $${top.liveMid.toFixed(2)})`);
         }
       }
 
@@ -5473,7 +5693,6 @@
       const { items } = enriched();
       const bySym = new Map(items.map(x => [x.symbol, x]));
 
-      // Profile buttons & Alerts button
       document.querySelectorAll('#ccProfileBar .pill').forEach(b => {
         b.dataset.active = String(b.dataset.ccprof === optState.profile);
       });
@@ -5483,22 +5702,26 @@
         alertBtn.classList.toggle('primary', optState.alertsOn);
       }
 
-      // Window Banner
       const banner = document.getElementById('ccWindowBanner');
-      banner.dataset.tone = win.tone;
+      banner.dataset.tone = optState.lastError ? 'alert' : win.tone;
       const wp = document.getElementById('ccWindowPill');
       wp.textContent = win.pill;
       wp.className = 'cc-pill mono ' + (win.tone === 'prime' ? 'up' : (win.tone === 'warn' ? 'warn' : ''));
-      document.getElementById('ccWindowNote').textContent = win.note;
+      document.getElementById('ccWindowNote').textContent = optState.lastError
+        ? `Live OPRA feed error (${optState.lastError}) — check your API key in Real-Time OPRA Feed Settings below.`
+        : win.note;
 
-      const anyRt = eligible.some(h => optState.chains[h.symbol]?.isRealTime);
+      const rtChain = eligible.map(h => optState.chains[h.symbol]).find(c => c?.isRealTime);
       const fp = document.getElementById('ccFeedPill');
-      fp.textContent = anyRt ? 'TRUE REAL-TIME OPRA' : 'OPRA 15m + Live BSM';
-      fp.className = 'cc-pill mono ' + (anyRt ? 'up' : 'info');
+      fp.textContent = rtChain ? rtChain.source : 'DELAYED 15m + BSM ESTIMATE';
+      fp.className = 'cc-pill mono ' + (rtChain ? 'up' : 'warn');
+      const pb = document.getElementById('ccProviderBadge');
+      if (pb) pb.textContent = (rtChain ? `${rtChain.source} ▾` : 'Connect Live OPRA ▾');
 
       const latestFetch = Math.max(0, ...eligible.map(h => optState.chains[h.symbol]?.fetchedAt || 0));
+      const cadenceSec = Math.round(getActivePollIntervalMs() / 1000);
       document.getElementById('ccSyncMeta').textContent = latestFetch
-        ? `Chain ${new Date(latestFetch).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` + (optState.lastError ? ` · ${optState.lastError}` : '')
+        ? `OPRA ${new Date(latestFetch).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · ${cadenceSec}s poll`
         : 'Scanning…';
 
       // Tracked Short Call Positions
@@ -5513,19 +5736,20 @@
           const ch = optState.chains[p.sym];
           const match = ch?.contracts.find(c => c.exp === p.exp && Math.abs(c.strike - p.strike) < 0.01);
           const T = Math.max(1 / (365 * 24), (parseExpIntToUtcMs(p.exp) - Date.now()) / (365 * 86400000));
-          const live = bsmCall(spot, p.strike, T, match?.iv || 0.36);
-          const curPx = (ch?.isRealTime && match) ? match.opraMid : live.price;
+          const bsm = bsmCall(spot, p.strike, T, match?.iv || 0.36);
+          const curPx = (ch?.isRealTime && match) ? match.opraMid : bsm.price;
+          const curDelta = (ch?.isRealTime && match?.opraDelta) ? match.opraDelta : bsm.delta;
           const capturedPct = p.entryCredit > 0 ? ((p.entryCredit - curPx) / p.entryCredit) * 100 : 0;
           const pnlUsd = (p.entryCredit - curPx) * 100 * p.qty;
           const cushion = ((p.strike - spot) / spot) * 100;
           const isBtc = capturedPct >= prof.btcTarget * 100;
-          const isRoll = !isBtc && (live.delta >= prof.rollDelta || cushion <= 2.5);
+          const isRoll = !isBtc && (curDelta >= prof.rollDelta || cushion <= 2.5);
           totalCollected += p.entryCredit * 100 * p.qty;
           totalCurCost += curPx * 100 * p.qty;
           const badge = isBtc
             ? `<span class="cc-pill up mono">🎯 BTC NOW · ${capturedPct.toFixed(0)}% DECAY</span>`
             : isRoll
-              ? `<span class="cc-pill down mono">⚠️ ROLL / DEFEND · Δ${live.delta.toFixed(2)}</span>`
+              ? `<span class="cc-pill down mono">⚠️ ROLL / DEFEND · Δ${curDelta.toFixed(2)}</span>`
               : `<span class="cc-pill info mono">✓ DECAYING · ${capturedPct.toFixed(0)}%</span>`;
           const barW = Math.max(0, Math.min(100, capturedPct));
           return `<div class="cc-pos-row ${isBtc ? 'btc-ready' : (isRoll ? 'roll-warn' : '')}">
@@ -5541,8 +5765,8 @@
               </div>
             </div>
             <div class="flex-between mono muted" style="font-size:11px">
-              <span>Live BTC Est: <b>$${curPx.toFixed(2)}</b> · Target: $${(p.entryCredit * (1 - prof.btcTarget)).toFixed(2)}</span>
-              <span>Cushion: ${cushion.toFixed(1)}% OTM · Live Δ ${live.delta.toFixed(3)}</span>
+              <span>${ch?.isRealTime ? 'LIVE OPRA BTC' : 'BSM BTC Est'}: <b>$${curPx.toFixed(2)}</b> · Target: $${(p.entryCredit * (1 - prof.btcTarget)).toFixed(2)}</span>
+              <span>Cushion: ${cushion.toFixed(1)}% OTM · Δ ${curDelta.toFixed(3)}</span>
             </div>
             <div class="cc-bar-track"><div class="cc-bar-fill" style="width:${barW}%;background:${isRoll ? 'var(--down)' : 'var(--up)'}"></div></div>
           </div>`;
@@ -5570,15 +5794,17 @@
             probCnt++;
           }
           const isGreen = h.chg24Pct >= 0.30;
+          const hasVolOi = scored.some(c => c.vol != null || c.oi != null);
           let sigPill = `<span class="cc-pill warn mono">WAIT FOR GREEN DAY</span>`;
           if (!best) sigPill = `<span class="cc-pill mono">NO QUALIFYING Δ</span>`;
           else if (win.code === 'AVOID') sigPill = `<span class="cc-pill warn mono">AVOID PM DIP</span>`;
-          else if (isGreen && best.score >= 72 && (win.code === 'PRIME' || win.code === 'MIDDAY')) sigPill = `<span class="cc-pill up mono">⚡ SELL SIGNAL · ${best.score}/100</span>`;
+          else if (isGreen && best.score >= 72 && (win.code === 'PRIME' || win.code === 'OPEN' || win.code === 'MIDDAY')) sigPill = `<span class="cc-pill up mono">⚡ SELL SIGNAL · ${best.score}/100</span>`;
           else if (isGreen && best.score >= 60) sigPill = `<span class="cc-pill up mono">SELL SETUP · ${best.score}/100</span>`;
           else if (win.code === 'EXTENDED' && best.score >= 62) sigPill = `<span class="cc-pill info mono">PREP LIMIT · ${best.score}/100</span>`;
 
           const showAll = !!optState.expanded[h.symbol];
           const rows = scored.slice(0, showAll ? 10 : 5);
+          const midLbl = best?.isRawRt ? 'Live Mid' : 'Est Mid';
 
           return `<div class="card card-pad cc-ticker-card">
             <div class="flex-between" style="flex-wrap:wrap;gap:6px">
@@ -5594,18 +5820,18 @@
               <div class="cc-pick-box ${isGreen && best.score >= 70 ? 'prime-pick' : ''}">
                 <div class="flex-between" style="gap:8px;flex-wrap:wrap">
                   <div>
-                    <div class="mono muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em">Top Conservative Pick</div>
+                    <div class="mono muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em">${best.isRawRt ? 'Top Live OPRA Pick' : 'Top Conservative Pick'}</div>
                     <div class="mono" style="font-size:15px;font-weight:700;margin-top:1px">${fmtExpShort(best.exp)} $${best.strike} Call <span class="muted" style="font-weight:500">(${best.dte}d)</span></div>
                   </div>
                   <div style="text-align:right">
                     <div class="mono num up stealth-blur" style="font-size:16px;font-weight:700">${fmtUsd(best.totalCredit, 0)}</div>
-                    <div class="mono muted" style="font-size:11px">Est $${best.liveMid.toFixed(2)}/sh · ${best.annYieldPct.toFixed(1)}% ann</div>
+                    <div class="mono muted" style="font-size:11px">${best.isRawRt ? 'OPRA' : 'Est'} $${best.liveMid.toFixed(2)}/sh · ${best.annYieldPct.toFixed(1)}% ann</div>
                   </div>
                 </div>
                 <div class="cc-metrics mono num">
                   <div class="cc-m"><div class="cc-mk">Keep Shares</div><div class="cc-mv up">${best.probOtm.toFixed(1)}%</div></div>
                   <div class="cc-m"><div class="cc-mk">OTM Cushion</div><div class="cc-mv">+${best.cushionPct.toFixed(1)}%</div></div>
-                  <div class="cc-m"><div class="cc-mk">Live Δ / IV</div><div class="cc-mv">${best.liveDelta.toFixed(3)} · ${Math.round(best.iv * 100)}%</div></div>
+                  <div class="cc-m"><div class="cc-mk">Δ / IV</div><div class="cc-mv">${best.liveDelta.toFixed(3)} · ${Math.round(best.iv * 100)}%</div></div>
                   <div class="cc-m"><div class="cc-mk">Daily Theta</div><div class="cc-mv up stealth-blur">+$${Math.abs(best.liveTheta * 100 * h.contracts).toFixed(0)}/d</div></div>
                 </div>
                 <div class="cc-ticket mono">
@@ -5616,7 +5842,7 @@
               <div class="cc-tbl-wrap">
                 <table class="cc-tbl mono num">
                   <thead>
-                    <tr><th>Contract</th><th>OTM</th><th>Live Δ</th><th>P(OTM)</th><th>Bid / Ask</th><th>Live Est</th><th class="stealth-blur">Total</th><th>Score</th><th></th></tr>
+                    <tr><th>Contract</th><th>OTM</th><th>Δ</th><th>P(OTM)</th><th>Bid / Ask</th><th>${midLbl}</th>${hasVolOi ? '<th>Vol/OI</th>' : ''}<th class="stealth-blur">Total</th><th>Score</th><th></th></tr>
                   </thead>
                   <tbody>
                     ${rows.map(c => `<tr>
@@ -5624,8 +5850,9 @@
                       <td>+${c.cushionPct.toFixed(1)}%</td>
                       <td>${c.liveDelta.toFixed(3)}</td>
                       <td class="up">${c.probOtm.toFixed(0)}%</td>
-                      <td class="muted">${c.bid.toFixed(2)}/${c.ask.toFixed(2)}</td>
+                      <td class="${c.isRawRt ? '' : 'muted'}">${c.bid.toFixed(2)}/${c.ask.toFixed(2)}</td>
                       <td><b>$${c.liveMid.toFixed(2)}</b></td>
+                      ${hasVolOi ? `<td class="muted">${c.vol ?? '-'}/${c.oi ?? '-'}</td>` : ''}
                       <td class="up stealth-blur">${fmtUsd(c.totalCredit, 0)}</td>
                       <td><b>${c.score}</b></td>
                       <td><button class="cc-mini-btn" data-cc-track="${h.symbol}|${c.strike}|${c.exp}|${h.contracts}|${c.liveMid.toFixed(2)}">Track</button></td>
@@ -5634,7 +5861,7 @@
                 </table>
               </div>
               ${scored.length > 5 ? `<button class="cc-mini-btn mono" style="align-self:flex-start" data-cc-expand="${h.symbol}">${showAll ? 'Show top 5 ▴' : `Show more (${Math.min(10, scored.length)}) ▾`}</button>` : ''}
-            ` : `<div class="muted mono" style="font-size:12px">${ch ? `No contracts in ${prof.label} filter (Δ ${prof.minDelta}–${prof.maxDelta}, ${prof.minDte}–${prof.maxDte}d). Try Balanced or Weekly profile.` : 'Fetching live OPRA chain…'}</div>`}
+            ` : `<div class="muted mono" style="font-size:12px">${ch ? `No contracts in ${prof.label} filter (Δ ${prof.minDelta}–${prof.maxDelta}, ${prof.minDte}–${prof.maxDte}d). Try Balanced or Weekly profile.` : 'Fetching option chain…'}</div>`}
           </div>`;
         }).join('');
       }
@@ -5672,11 +5899,33 @@
       showToast(optState.alertsOn ? 'Options alerts enabled' : 'Options alerts muted');
     });
     document.getElementById('ccSaveTokenBtn')?.addEventListener('click', () => {
-      const val = (document.getElementById('ccMdTokenInp')?.value || '').trim();
-      optState.mdToken = val;
+      const prov = document.getElementById('ccProviderSel')?.value || 'tv_bsm';
+      const key = (document.getElementById('ccApiKeyInp')?.value || '').trim();
+      const pollMode = document.getElementById('ccPollSel')?.value || 'auto';
+      if (prov !== 'tv_bsm' && prov !== 'thetadata' && !key) {
+        showToast('Paste an API key for the selected Live OPRA vendor');
+        return;
+      }
+      optState.provider = prov;
+      optState.apiKey = key;
+      optState.pollMode = pollMode;
+      optState.chains = {};
       saveOptState();
+      scheduleOptPollLoop();
       ensureOptionsScan(true);
-      showToast(val ? 'MarketData.app real-time token saved' : 'Switched to free TradingView OPRA + Live BSM');
+      showToast(`Connected: ${OPT_PROVIDER_LABELS[prov] || prov}`);
+    });
+    document.getElementById('ccCsvInp')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const n = parseFidelityAtpCsv(reader.result);
+        renderCallsTab();
+        showToast(n > 0 ? `Imported ${n} live Fidelity ATP contracts` : 'No OCC call rows found in CSV');
+      };
+      reader.readAsText(file);
+      e.target.value = '';
     });
     document.getElementById('view-calls')?.addEventListener('click', (e) => {
       const trk = e.target.closest('button[data-cc-track]');
@@ -5695,13 +5944,6 @@
       }
     });
 
-    // Background 60s refresh when Calls tab is open or active short calls are tracked
-    setInterval(() => {
-      if (document.hidden) return;
-      if (st.tab === 'calls' || optState.positions.length > 0 || optState.alertsOn) {
-        ensureOptionsScan(false);
-      }
-    }, 60000);
     loadOptState();
 
     // Instant First-Frame Boot: paint cached UI synchronously BEFORE starting network sockets/fetches
