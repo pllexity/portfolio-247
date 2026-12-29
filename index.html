@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Port" />
   <title>Port</title>
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -466,10 +467,108 @@
     .flex-row { display: flex; align-items: center; gap: 8px; }
     .gap-col { display: flex; flex-direction: column; gap: 10px; }
 
+    .scrub-hint-touch { display: none; }
+    @media (hover: none) and (pointer: coarse) {
+      .scrub-hint-mouse { display: none; }
+      .scrub-hint-touch { display: block; }
+    }
+
     /* =====================================================================
-       DESKTOP WEB APP LAYOUT (>= 900px)
+       IPAD PORTRAIT & TABLET SPLIT-VIEW LAYOUT (760px – 1079px)
+       Purpose-built for iPad Air 11" M4 Portrait (820x1180) & 2/3 Split View
        ===================================================================== */
-    @media (min-width: 900px) {
+    @media (min-width: 760px) and (max-width: 1079px) {
+      .hdr {
+        padding: calc(env(safe-area-inset-top, 0px) + 14px) max(24px, env(safe-area-inset-right, 0px)) 12px max(24px, env(safe-area-inset-left, 0px));
+      }
+      .hdr-pill-btn { display: inline-flex; }
+      main {
+        max-width: 860px;
+        padding: 20px max(24px, env(safe-area-inset-right, 0px)) calc(112px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+      }
+      .hero-block {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 20px 22px 16px;
+      }
+      .hero-block .desk-only { display: block; }
+      .hero-val { font-size: 42px; }
+      .chart-wrap { width: 100%; margin: 0; height: 268px; }
+      .tf-bar { justify-content: flex-start; gap: 22px; padding: 0 2px; }
+      .tf-tab { padding: 8px 4px 11px; }
+
+      .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .stat-grid > .stat-box.desk-only { display: block; }
+      .stat-box { padding: 12px 14px; border-radius: 14px; }
+      .stat-v { font-size: 14.5px; }
+
+      /* 5-Column Tablet Ledger (Asset, Shares/Price, 24H Move, Weight, Value) — zero empty middle gap, zero overflow */
+      .desk-tbl-hdr {
+        display: grid;
+        grid-template-columns: minmax(165px, 1.45fr) 130px 102px 112px 106px;
+        gap: 10px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+        font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+        background: color-mix(in srgb, var(--sec) 40%, var(--card));
+      }
+      .desk-tbl-hdr > span:last-child { display: none; }
+      .row {
+        display: grid;
+        grid-template-columns: minmax(165px, 1.45fr) 130px 102px 112px 106px;
+        gap: 10px;
+        padding: 13px 16px;
+        align-items: center;
+      }
+      .row .desk-only:not(.desk-feed-cell) { display: block; }
+      .row .desk-cell { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+      .row .desk-wt-cell { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+      .row .desk-feed-cell { display: none !important; }
+      .row .mob-sub-only, .row .mob-sub-row, .row .mob-inline-wrap { display: none !important; }
+
+      .edit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .feeds-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+
+      /* Floating glassmorphic iPadOS Tab Dock */
+      .ios-nav {
+        bottom: max(12px, env(safe-area-inset-bottom, 0px));
+        max-width: 440px;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 7px 10px;
+        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.36);
+      }
+      .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+      /* Centered floating iPadOS modal inspector sheet */
+      .sheet-backdrop { align-items: center; padding: 24px; }
+      .sheet {
+        max-width: 500px;
+        max-height: 86dvh;
+        border-radius: 22px;
+        border: 1px solid var(--border);
+        padding: 18px 22px 22px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+        transform: translateY(20px) scale(0.98);
+      }
+      .sheet-backdrop.open .sheet { transform: translateY(0) scale(1); }
+      .sheet-grab { display: none; }
+    }
+
+    /* =====================================================================
+       IPAD LANDSCAPE (1180x820 iPad Air 11" M4) & DESKTOP LAYOUT (>= 1080px)
+       ===================================================================== */
+    @media (min-width: 1080px) {
       .desk-only { display: block; }
       .mob-only { display: none; }
       .brand { display: inline-flex; }
@@ -477,67 +576,75 @@
       .hdr-pill-btn { display: inline-flex; }
       .ios-nav { display: none; }
 
-      .hdr { padding: 12px 28px; }
-      main { padding: 24px 28px 48px; }
-      .toast { bottom: 28px; }
+      /* Preserve env(safe-area-inset-top) so iPad Home Screen PWA clears top iPadOS status bar & Stage Manager pill */
+      .hdr {
+        padding: calc(env(safe-area-inset-top, 0px) + 12px) max(22px, env(safe-area-inset-right, 0px)) 12px max(22px, env(safe-area-inset-left, 0px));
+      }
+      main {
+        padding: 20px max(22px, env(safe-area-inset-right, 0px)) calc(44px + env(safe-area-inset-bottom, 0px)) max(22px, env(safe-area-inset-left, 0px));
+      }
+      .toast { bottom: max(28px, calc(16px + env(safe-area-inset-bottom, 0px))); }
 
+      /* Calibrated for 1080px–1279px (1180px iPad Air 11" Landscape = 766px left + 352px right, zero overflow!) */
       .desktop-overview[data-overview="true"] {
         display: grid;
-        grid-template-columns: minmax(0, 1.5fr) 416px;
-        gap: 24px;
+        grid-template-columns: minmax(0, 1fr) 352px;
+        gap: 18px;
         align-items: start;
       }
       .desktop-overview[data-overview="true"] > #view-home,
       .desktop-overview[data-overview="true"] > #view-pie {
         display: flex !important;
         flex-direction: column;
-        gap: 20px;
+        gap: 18px;
       }
       .desktop-overview[data-overview="true"] > #view-pie {
         position: sticky;
-        top: 76px;
+        top: calc(env(safe-area-inset-top, 0px) + 72px);
       }
 
       .hero-block {
         background: var(--card);
         border: 1px solid var(--border);
         border-radius: 18px;
-        padding: 22px 24px 18px;
+        padding: 20px 22px 16px;
       }
-      .hero-val { font-size: 44px; }
-      .chart-wrap { width: 100%; margin: 0; height: 296px; }
+      .hero-val { font-size: 42px; }
+      .chart-wrap { width: 100%; margin: 0; height: 282px; }
       .tf-bar { justify-content: flex-start; gap: 22px; padding: 0 2px; }
       .tf-tab { padding: 8px 4px 11px; }
 
-      .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
-      .stat-box { padding: 13px 15px; border-radius: 14px; }
-      .stat-v { font-size: 15.5px; }
+      .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .stat-box { padding: 12px 14px; border-radius: 14px; }
+      .stat-v { font-size: 15px; }
 
       .desk-tbl-hdr {
         display: grid;
-        grid-template-columns: minmax(175px, 1.45fr) 124px 114px 120px 108px 78px;
-        gap: 10px;
-        padding: 10px 16px;
+        grid-template-columns: minmax(136px, 1.4fr) 128px 88px 88px 94px 58px;
+        gap: 8px;
+        padding: 10px 14px;
         border-bottom: 1px solid var(--border);
         font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
         background: color-mix(in srgb, var(--sec) 40%, var(--card));
       }
       .row {
         display: grid;
-        grid-template-columns: minmax(175px, 1.45fr) 124px 114px 120px 108px 78px;
-        gap: 10px;
-        padding: 13px 16px;
+        grid-template-columns: minmax(136px, 1.4fr) 128px 88px 88px 94px 58px;
+        gap: 8px;
+        padding: 12px 14px;
         align-items: center;
       }
       .row .desk-cell { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
-      .row .desk-wt-cell { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+      .row .desk-wt-cell { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+      .row .desk-wt-cell .wt-track { width: 44px; }
       .row .desk-feed-cell { display: flex; justify-content: flex-end; }
       .row .mob-sub-only { display: none; }
+      .row .mob-sub-row, .row .mob-inline-wrap { display: none !important; }
 
       .edit-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 360px;
-        gap: 22px;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 20px;
         align-items: start;
       }
       .edit-grid {
@@ -545,7 +652,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
       }
-      .edit-side { position: sticky; top: 76px; }
+      .edit-side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 72px); }
 
       .feeds-grid {
         display: grid;
@@ -558,14 +665,51 @@
       .sheet {
         width: 420px; max-width: 92vw; max-height: 100dvh; height: 100dvh;
         border-radius: 0; border-top: 0; border-left: 1px solid var(--border);
-        padding: 22px 24px 28px;
+        padding: calc(env(safe-area-inset-top, 0px) + 20px) max(24px, env(safe-area-inset-right, 0px)) max(28px, env(safe-area-inset-bottom, 0px)) 24px;
         transform: translateX(100%);
       }
       .sheet-backdrop.open .sheet { transform: translateX(0); }
       .sheet-grab { display: none; }
+    }
+
+    /* Full Widescreen Desktop (>= 1280px) */
+    @media (min-width: 1280px) {
+      .hdr {
+        padding: calc(env(safe-area-inset-top, 0px) + 12px) max(28px, env(safe-area-inset-right, 0px)) 12px max(28px, env(safe-area-inset-left, 0px));
+      }
+      main {
+        padding: 24px max(28px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(28px, env(safe-area-inset-left, 0px));
+      }
+      .desktop-overview[data-overview="true"] {
+        grid-template-columns: minmax(0, 1.5fr) 416px;
+        gap: 24px;
+      }
+      .desktop-overview[data-overview="true"] > #view-home,
+      .desktop-overview[data-overview="true"] > #view-pie {
+        gap: 20px;
+      }
+      .hero-block { padding: 22px 24px 18px; }
+      .hero-val { font-size: 44px; }
+      .chart-wrap { height: 296px; }
+      .stat-grid { gap: 12px; }
+      .stat-box { padding: 13px 15px; }
+      .stat-v { font-size: 15.5px; }
+      .desk-tbl-hdr,
+      .row {
+        grid-template-columns: minmax(175px, 1.45fr) 130px 112px 118px 108px 76px;
+        gap: 10px;
+      }
+      .desk-tbl-hdr { padding: 10px 16px; }
+      .row { padding: 13px 16px; }
+      .row .desk-wt-cell { gap: 8px; }
+      .row .desk-wt-cell .wt-track { width: 64px; }
+      .edit-layout { grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; }
+    }
+
+    /* Only use <16px compact input font on fine-pointer desktops; keeps 16px on touch iPads to prevent Safari auto-zoom! */
+    @media (min-width: 1080px) and (hover: hover) and (pointer: fine) {
       .inp, .sel { font-size: 14px; }
       .inline-qty-inp { font-size: 13.5px; width: 96px; }
-      .row .mob-sub-row, .row .mob-inline-wrap { display: none !important; }
     }
   </style>
 </head>
@@ -618,7 +762,7 @@
                 </div>
               </div>
               <div class="desk-only mono muted" style="text-align:right;font-size:11.5px;line-height:1.5">
-                <div>Hover to scrub · Drag for range</div>
+                <div class="scrub-hint-mouse">Hover to scrub · Drag for range</div><div class="scrub-hint-touch">1-finger or 2-finger scrub</div>
                 <div id="mDeskClock">--</div>
               </div>
             </div>
@@ -861,7 +1005,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v19 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v20 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -1174,7 +1318,8 @@
       dates1y: DATA.dates1y.slice(),
     };
 
-    const isDesktop = () => window.innerWidth >= 900;
+    const isDesktop = () => window.innerWidth >= 1080;
+    const hasHeroCard = () => window.innerWidth >= 760;
 
     let theme = {};
     let snapCache = null;
@@ -2671,7 +2816,7 @@
         ctx.restore();
       };
 
-      const dotBg = isDesktop() ? theme.card : theme.bg;
+      const dotBg = hasHeroCard() ? theme.card : theme.bg;
       const totalEl = document.getElementById('mTotal');
       const dEl = document.getElementById('mDelta');
       const subEl = document.getElementById('mDeltaSub');
@@ -3284,7 +3429,7 @@
       scv.addEventListener('gesturechange', (e) => { e.preventDefault(); }, { passive: false });
 
       scv.addEventListener('pointerdown', (e) => {
-        if (e.pointerType !== 'mouse' || Date.now() - shLastTouchAt < 900) return;
+        if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || Date.now() - shLastTouchAt < 900) return;
         const idx = shClientXToIdx(e.clientX);
         if (idx == null) return;
         shMouseDragStart = idx; st.shScrubIdx = idx; st.shScrubRange = null;
@@ -3292,7 +3437,7 @@
         scheduleSheetDraw();
       });
       scv.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse' || Date.now() - shLastTouchAt < 900) return;
+        if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || Date.now() - shLastTouchAt < 900) return;
         const idx = shClientXToIdx(e.clientX);
         if (idx == null) return;
         if (shMouseDragStart != null) {
@@ -3307,14 +3452,14 @@
         }
       });
       scv.addEventListener('pointerup', (e) => {
-        if (e.pointerType !== 'mouse' || shMouseDragStart == null) return;
+        if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || shMouseDragStart == null) return;
         shMouseDragStart = null; st.shScrubRange = null; st.shScrubIdx = shClientXToIdx(e.clientX); drawSheetChart();
       });
       scv.addEventListener('pointerleave', (e) => {
-        if (e.pointerType === 'mouse' && shMouseDragStart == null) clearSheetScrub();
+        if ((e.pointerType === 'mouse' || e.pointerType === 'pen') && shMouseDragStart == null) clearSheetScrub();
       });
       window.addEventListener('pointerup', (e) => {
-        if (e.pointerType === 'mouse' && shMouseDragStart != null) { shMouseDragStart = null; clearSheetScrub(); }
+        if ((e.pointerType === 'mouse' || e.pointerType === 'pen') && shMouseDragStart != null) { shMouseDragStart = null; clearSheetScrub(); }
       });
       window.addEventListener('touchend', (e) => {
         if (st.sheetId && (!e.touches || e.touches.length === 0)) clearSheetScrub();
@@ -4550,7 +4695,7 @@
 
     // Desktop Mouse: hover for single point, click-and-drag for two-point range scrub
     cv.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < 900) return;
+      if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || Date.now() - lastTouchAt < 900) return;
       const idx = clientXToIdx(e.clientX);
       if (idx == null) return;
       mouseDragStartIdx = idx;
@@ -4560,7 +4705,7 @@
       scheduleScrubDraw();
     });
     cv.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < 900) return;
+      if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || Date.now() - lastTouchAt < 900) return;
       const idx = clientXToIdx(e.clientX);
       if (idx == null) return;
       if (mouseDragStartIdx != null) {
@@ -4579,19 +4724,19 @@
       }
     });
     cv.addEventListener('pointerup', (e) => {
-      if (e.pointerType !== 'mouse' || mouseDragStartIdx == null) return;
+      if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || mouseDragStartIdx == null) return;
       mouseDragStartIdx = null;
       st.scrubRange = null;
       st.scrubIdx = clientXToIdx(e.clientX);
       drawChart();
     });
     cv.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse' && mouseDragStartIdx == null) clearScrub();
+      if ((e.pointerType === 'mouse' || e.pointerType === 'pen') && mouseDragStartIdx == null) clearScrub();
     });
 
     // Global release nets so lifting fingers anywhere NEVER leaves the chart stuck
     window.addEventListener('pointerup', (e) => {
-      if (e.pointerType === 'mouse' && mouseDragStartIdx != null) { mouseDragStartIdx = null; clearScrub(); }
+      if ((e.pointerType === 'mouse' || e.pointerType === 'pen') && mouseDragStartIdx != null) { mouseDragStartIdx = null; clearScrub(); }
     });
     window.addEventListener('touchend', (e) => {
       lastTouchAt = Date.now();
@@ -4646,11 +4791,13 @@
     };
 
     let resizeTimer = null;
-    window.addEventListener('resize', () => {
+    const onViewportChange = (delay = 60) => {
       cvRect = null; shRect = null;
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { cvRect = null; shRect = null; renderActiveTab(); }, 60);
-    });
+      resizeTimer = setTimeout(() => { cvRect = null; shRect = null; renderActiveTab(); }, delay);
+    };
+    window.addEventListener('resize', () => onViewportChange(60));
+    window.addEventListener('orientationchange', () => onViewportChange(140));
     if (typeof ResizeObserver === 'function') {
       const ro = new ResizeObserver((entries) => {
         for (const ent of entries) {
