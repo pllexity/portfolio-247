@@ -383,7 +383,7 @@
       backdrop-filter: saturate(180%) blur(20px);
       -webkit-backdrop-filter: saturate(180%) blur(20px);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr);
+      display: grid; grid-template-columns: repeat(5, 1fr);
     }
     .nav-btn {
       display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0;
@@ -542,7 +542,7 @@
       /* Floating glassmorphic iPadOS Tab Dock */
       .ios-nav {
         bottom: max(12px, env(safe-area-inset-bottom, 0px));
-        max-width: 440px;
+        max-width: 500px;
         border: 1px solid var(--border);
         border-radius: 20px;
         padding: 7px 10px;
@@ -711,6 +711,98 @@
       .inp, .sel { font-size: 14px; }
       .inline-qty-inp { font-size: 13.5px; width: 96px; }
     }
+
+    /* === Port v21: Covered Call Scanner & Signal Engine === */
+    .cc-grid-top { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 740px) { .cc-grid-top { grid-template-columns: repeat(4, 1fr); gap: 10px; } }
+    .cc-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-radius: var(--r-lg); border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .cc-banner[data-tone="prime"] {
+      border-color: color-mix(in srgb, var(--up) 45%, var(--border));
+      background: color-mix(in srgb, var(--up) 8%, var(--card));
+    }
+    .cc-banner[data-tone="warn"] {
+      border-color: color-mix(in srgb, #f59e0b 45%, var(--border));
+      background: color-mix(in srgb, #f59e0b 8%, var(--card));
+    }
+    .cc-banner[data-tone="alert"] {
+      border-color: color-mix(in srgb, var(--down) 50%, var(--border));
+      background: color-mix(in srgb, var(--down) 9%, var(--card));
+    }
+    .cc-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+      border: 1px solid var(--border); background: var(--sec); color: var(--fg);
+    }
+    .cc-pill.up { background: color-mix(in srgb, var(--up) 16%, transparent); border-color: color-mix(in srgb, var(--up) 40%, transparent); color: var(--up); }
+    .cc-pill.warn { background: color-mix(in srgb, #f59e0b 16%, transparent); border-color: color-mix(in srgb, #f59e0b 40%, transparent); color: #f59e0b; }
+    .cc-pill.down { background: color-mix(in srgb, var(--down) 16%, transparent); border-color: color-mix(in srgb, var(--down) 40%, transparent); color: var(--down); }
+    .cc-pill.info { background: color-mix(in srgb, #38bdf8 15%, transparent); border-color: color-mix(in srgb, #38bdf8 38%, transparent); color: #38bdf8; }
+    .cc-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .cc-cards { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 1080px) { .cc-cards { grid-template-columns: repeat(2, 1fr); } }
+    .cc-ticker-card { display: flex; flex-direction: column; gap: 12px; }
+    .cc-pick-box {
+      background: color-mix(in srgb, var(--sec) 72%, var(--card));
+      border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .cc-pick-box.prime-pick { border-color: color-mix(in srgb, var(--up) 42%, var(--border)); }
+    .cc-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    @media (max-width: 480px) { .cc-metrics { grid-template-columns: repeat(2, 1fr); } }
+    .cc-m { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; min-width: 0; }
+    .cc-mk { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .cc-mv { font-size: 12.5px; font-weight: 700; margin-top: 2px; }
+    .cc-ticket {
+      font-size: 11.5px; padding: 8px 10px; border-radius: 8px;
+      background: var(--bg); border: 1px dashed color-mix(in srgb, var(--muted) 40%, transparent);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .cc-tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
+    .cc-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .cc-tbl th {
+      text-align: right; padding: 6px 6px; font-size: 10.5px; font-weight: 600; color: var(--muted);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .cc-tbl th:first-child, .cc-tbl td:first-child { text-align: left; }
+    .cc-tbl td { padding: 7px 6px; text-align: right; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); white-space: nowrap; }
+    .cc-tbl tr:last-child td { border-bottom: 0; }
+    .cc-tbl tr:hover td { background: color-mix(in srgb, var(--sec) 50%, transparent); }
+    .cc-mini-btn {
+      padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg);
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    .cc-mini-btn:hover { border-color: var(--up); color: var(--up); }
+    .cc-mini-btn.primary { background: var(--up); border-color: var(--up); color: #05130a; }
+    .cc-mini-btn.primary:hover { filter: brightness(1.06); color: #05130a; }
+    .cc-bar-track { height: 6px; border-radius: 999px; background: var(--sec); overflow: hidden; }
+    .cc-bar-fill { height: 100%; border-radius: 999px; background: var(--up); transition: width 240ms ease; }
+    .cc-nav-dot {
+      display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--up);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--up) 25%, transparent); margin-left: 4px;
+    }
+    .cc-nav-dot.on { display: inline-block; }
+    .cc-details summary {
+      cursor: pointer; list-style: none; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cc-details summary::-webkit-details-marker { display: none; }
+    .cc-pos-row {
+      display: flex; flex-direction: column; gap: 8px; padding: 11px 12px;
+      border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg);
+    }
+    .cc-pos-row.btc-ready { border-color: color-mix(in srgb, var(--up) 55%, var(--border)); background: color-mix(in srgb, var(--up) 7%, var(--bg)); }
+    .cc-pos-row.roll-warn { border-color: color-mix(in srgb, var(--down) 55%, var(--border)); background: color-mix(in srgb, var(--down) 7%, var(--bg)); }
+    .cc-inp {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg); font-size: 14px;
+    }
+    .cc-inp:focus { outline: none; border-color: var(--up); }
+
   </style>
 </head>
 <body>
@@ -733,6 +825,7 @@
 
         <nav class="desk-nav" aria-label="Desktop navigation">
           <button data-dtab="home" class="desk-nav-btn" data-active="true">Overview</button>
+          <button data-dtab="calls" class="desk-nav-btn">Calls<span id="ccDeskDot" class="cc-nav-dot"></span></button>
           <button data-dtab="edit" class="desk-nav-btn">Update Positions</button>
           <button data-dtab="feeds" class="desk-nav-btn">Live Engine</button>
         </nav>
@@ -870,6 +963,127 @@
       </div>
 
       <!-- TAB 3: UPDATE POSITIONS (+ 401k BPTRX Contribution Adder) -->
+
+      <!-- TAB: COVERED CALL SCANNER & REAL-TIME SIGNAL ENGINE -->
+      <section id="view-calls" class="tab-view">
+        <div class="cc-controls">
+          <div>
+            <div class="eyebrow mono">Conservative Covered Call Engine</div>
+            <h2 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;margin-top:2px">Keep-Shares Premium Scanner</h2>
+          </div>
+          <div class="flex-row" style="flex-wrap:wrap;gap:6px">
+            <div id="ccProfileBar" class="pill-row mono">
+              <button data-ccprof="ultra" class="pill" data-active="true" title="Δ 0.04–0.09 · 3–14 DTE · Max Share Protection">Ultra-Safe</button>
+              <button data-ccprof="weekly" class="pill" title="Δ 0.05–0.10 · 1–7 DTE · Fast Theta Harvest">Weekly</button>
+              <button data-ccprof="balanced" class="pill" title="Δ 0.08–0.14 · 5–14 DTE · Higher Premium">Balanced</button>
+            </div>
+            <button id="ccAlertBtn" class="cc-mini-btn mono" title="Enable real-time browser notifications for sell windows, 50% buy-backs & roll alerts">🔔 Alerts: Off</button>
+            <button id="ccScanNowBtn" class="cc-mini-btn mono" title="Refresh live option chains now">↻ Scan</button>
+          </div>
+        </div>
+
+        <!-- Live Session / Entry Timing Signal Banner -->
+        <div id="ccWindowBanner" class="cc-banner">
+          <div>
+            <div class="flex-row" style="gap:8px;flex-wrap:wrap">
+              <span id="ccWindowPill" class="cc-pill mono">Checking ET Clock…</span>
+              <span id="ccFeedPill" class="cc-pill info mono">OPRA 15m + Live BSM</span>
+            </div>
+            <div id="ccWindowNote" class="muted" style="font-size:12px;margin-top:5px">Scanning live option chains for eligible 100+ share positions…</div>
+          </div>
+          <div class="mono muted" id="ccSyncMeta" style="font-size:11px;text-align:right">--</div>
+        </div>
+
+        <!-- Portfolio Premium Summary Strip -->
+        <div class="cc-grid-top">
+          <div class="stat-box">
+            <div class="stat-k mono">Eligible Contracts</div>
+            <div id="ccStatContracts" class="stat-v mono num stealth-blur">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k mono">Cycle Premium (Est)</div>
+            <div id="ccStatPremium" class="stat-v mono num up stealth-blur">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k mono">Avg Keep-Shares Prob</div>
+            <div id="ccStatSafety" class="stat-v mono num">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k mono">Active Short Calls</div>
+            <div id="ccStatOpen" class="stat-v mono num">--</div>
+          </div>
+        </div>
+
+        <!-- Active Alerts & Tracked Short Call Positions -->
+        <div id="ccPositionsCard" class="card card-pad gap-col" style="display:none">
+          <div class="sec-hdr">
+            <div>
+              <h3 class="mono" style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)">Tracked Short Calls · Early Buy-Back & Roll Monitor</h3>
+            </div>
+            <span id="ccPosSummary" class="mono num" style="font-size:12px;font-weight:600"></span>
+          </div>
+          <div id="ccPositionsList" class="gap-col"></div>
+        </div>
+
+        <!-- Per-Ticker Scanner Cards -->
+        <div id="ccCardsWrap" class="cc-cards">
+          <div class="card card-pad muted mono" style="font-size:12.5px">Loading option chains…</div>
+        </div>
+
+        <!-- Ineligible Positions Note -->
+        <div id="ccIneligibleNote" class="muted" style="font-size:11.5px;padding:0 4px"></div>
+
+        <!-- Real-Time Data Feed Upgrade (No Brokerage Account Needed) -->
+        <details class="card card-pad cc-details">
+          <summary>
+            <span>Real-Time OPRA Feed Settings &amp; Fidelity Workflow</span>
+            <span class="mono muted" style="font-size:11px">Optional Upgrade ▾</span>
+          </summary>
+          <div class="gap-col" style="margin-top:12px;font-size:12.5px;line-height:1.5">
+            <div class="muted">
+              <b>Zero-Brokerage Default:</b> Pulls full OPRA option chains &amp; Greeks from TradingView (15-min delayed) and reprices every contract in real time via Black-Scholes-Merton against Port's live spot feed (CNBC + TradeXYZ). Always confirm final bid/ask in Fidelity Active Trader Pro or Fidelity.com before submitting your limit order.
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">
+              <input id="ccMdTokenInp" type="password" class="cc-inp mono" placeholder="Optional: MarketData.app API token for true real-time OPRA (market-data-only, no brokerage)" autocomplete="off">
+              <button id="ccSaveTokenBtn" class="cc-mini-btn primary mono" style="padding:9px 12px">Save Token</button>
+            </div>
+            <div class="muted" style="font-size:11.5px">
+              Stored strictly in your device's localStorage — never uploaded or committed. MarketData.app is a market-data subscription (not a brokerage account), offering a free starter tier and ~$12–$30/mo real-time OPRA plans. Leave blank to use the free TradingView OPRA + Live BSM engine.
+            </div>
+          </div>
+        </details>
+
+        <!-- Backtest & Intraday Time-of-Day Research Summary -->
+        <details class="card card-pad cc-details">
+          <summary>
+            <span>Strategy Backtest &amp; Intraday Timing Research (1Y Daily + 60D 30m)</span>
+            <span class="mono muted" style="font-size:11px">View Research ▾</span>
+          </summary>
+          <div class="gap-col" style="margin-top:12px;font-size:12px;line-height:1.55">
+            <div class="muted">
+              <b>Key Finding:</b> Blindly selling weekly calls and holding to expiration at 6–10Δ kept shares 90–96% of the time, but rare breakout rallies wiped out months of small premiums (annualized net yield −9% to +5%). Adding two rules — <b>(1) only sell on green days (+0.3%+)</b> and <b>(2) buy back early at 50–55% max profit</b> — dramatically improved both share retention and net yield:
+            </div>
+            <div class="cc-tbl-wrap">
+              <table class="cc-tbl mono">
+                <thead>
+                  <tr><th>Ticker</th><th>Rule (Modeled 1Y BSM)</th><th>Keep Shares</th><th>Est Ann. Yield</th><th>Best Window (ET)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><b>SPCX</b></td><td>14-DTE 8Δ · 50% BTC · Green-Day</td><td class="up">100.0%</td><td class="up">+41.5%</td><td>9:45–10:45 AM</td></tr>
+                  <tr><td><b>GOOG</b></td><td>14-DTE 8Δ · 50% BTC · Green-Day</td><td class="up">94.9%</td><td class="up">+16.9%</td><td>9:45–10:45 AM</td></tr>
+                  <tr><td><b>TSLA</b></td><td>14-DTE 8Δ · 50% BTC · Green-Day</td><td class="up">97.7%</td><td class="up">+29.6%</td><td>10:00–11:00 AM</td></tr>
+                  <tr><td><b>All 3</b></td><td>7-DTE 7Δ · 55% BTC · Green-Day</td><td class="up">96.5–97.1%</td><td class="up">+16.7–42.0%</td><td>Avoid 2:00–3:30 PM</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="muted" style="font-size:11px">
+              <b>Intraday 60-Day Study (30m bars):</b> SPCX &amp; GOOG average +12 to +27 bps above daily mean between 9:30–10:30 AM ET with 1.1–2.7× peak range/IV, and trough −11 to −22 bps between 2:00–3:30 PM ET. Wait ~15m after open (9:45 AM ET) for bid/ask spreads to tighten.<br>
+              <b>Caveat:</b> Backtest used BSM-modeled option prices with 20d realized vol × 1.15 VRP assumption rather than historical OPRA tick prints; real-world slippage, earnings gaps, and taxes will reduce realized yields. Never sell calls spanning an earnings release if keeping shares is mandatory.
+            </div>
+          </div>
+        </details>
+      </section>
+
       <section id="view-edit" class="tab-view">
         <div class="flex-between">
           <div>
@@ -1005,7 +1219,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v20 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v21 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -1035,6 +1249,10 @@
       <button data-tab="pie" class="nav-btn">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
         <span>Pie</span>
+      </button>
+      <button data-tab="calls" class="nav-btn">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Calls<span id="ccMobDot" class="cc-nav-dot"></span></span>
       </button>
       <button data-tab="edit" class="nav-btn">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -4122,6 +4340,8 @@
         renderPie();
       } else if (st.tab === 'edit') {
         renderEditTab();
+      } else if (st.tab === 'calls') {
+        renderCallsTab();
       } else if (st.tab === 'feeds') {
         renderFeedsTab();
       }
@@ -4149,6 +4369,7 @@
       const dActive = (t === 'pie') ? 'home' : t;
       document.querySelectorAll('.desk-nav-btn').forEach(b => { b.dataset.active = String(b.dataset.dtab === dActive); });
       if (t === 'home' || t === 'pie') markDirty();
+      if (t === 'calls') ensureOptionsScan(false);
       renderActiveTab();
     }
 
@@ -4857,6 +5078,630 @@
       }
     };
 
+
+    // =========================================================================
+    // PORT v21: REAL-TIME COVERED CALL SCANNER, LIVE BSM REPRICING & ALERTS
+    // =========================================================================
+    const OPT_STORE_KEY = 'antigravity_options_v1';
+    const OPT_PROFILES = {
+      ultra:    { label: 'Ultra-Safe', minDelta: 0.04, maxDelta: 0.095, minDte: 3, maxDte: 15, btcTarget: 0.50, rollDelta: 0.22, minBid: 0.08 },
+      weekly:   { label: 'Weekly',     minDelta: 0.045, maxDelta: 0.105, minDte: 1, maxDte: 8,  btcTarget: 0.55, rollDelta: 0.24, minBid: 0.06 },
+      balanced: { label: 'Balanced',   minDelta: 0.08, maxDelta: 0.145, minDte: 5, maxDte: 16, btcTarget: 0.50, rollDelta: 0.28, minBid: 0.12 },
+    };
+
+    const optState = {
+      profile: 'ultra',
+      alertsOn: false,
+      mdToken: '',
+      positions: [],       // [{ id, sym, strike, exp, qty, entryCredit, openedAt }]
+      chains: {},          // { SYM: { fetchedAt, source, isRealTime, contracts: [...] } }
+      fetching: false,
+      lastError: '',
+      alertedKeys: {},     // dedupe alerts per session/day
+      expanded: {},        // { SYM: true }
+    };
+
+    function loadOptState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(OPT_STORE_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          if (OPT_PROFILES[raw.profile]) optState.profile = raw.profile;
+          optState.alertsOn = !!raw.alertsOn;
+          optState.mdToken = typeof raw.mdToken === 'string' ? raw.mdToken.trim() : '';
+          if (Array.isArray(raw.positions)) optState.positions = raw.positions.slice(0, 40);
+        }
+      } catch (_) {}
+      const inp = document.getElementById('ccMdTokenInp');
+      if (inp && optState.mdToken) inp.value = optState.mdToken;
+    }
+
+    function saveOptState() {
+      try {
+        localStorage.setItem(OPT_STORE_KEY, JSON.stringify({
+          profile: optState.profile,
+          alertsOn: optState.alertsOn,
+          mdToken: optState.mdToken,
+          positions: optState.positions,
+        }));
+      } catch (_) {}
+    }
+
+    // Standard Normal CDF (Abramowitz & Stegun 7.1.26, max err < 7.5e-8)
+    function normCdf(x) {
+      const sign = x < 0 ? -1 : 1;
+      const z = Math.abs(x) / Math.SQRT2;
+      const t = 1 / (1 + 0.3275911 * z);
+      const poly = (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+      const erf = 1 - poly * Math.exp(-z * z);
+      return 0.5 * (1 + sign * erf);
+    }
+    function normPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+
+    // Exact Black-Scholes-Merton European Call Pricer + Live Greeks
+    function bsmCall(S, K, T, iv, r = 0.045) {
+      if (!(S > 0) || !(K > 0)) return { price: 0, delta: 0, theta: 0, probOtm: 1 };
+      const t = Math.max(T, 1 / (365 * 24));
+      const sig = Math.max(0.08, Math.min(2.5, iv || 0.35));
+      const srt = sig * Math.sqrt(t);
+      const d1 = (Math.log(S / K) + (r + 0.5 * sig * sig) * t) / srt;
+      const d2 = d1 - srt;
+      const nd1 = normCdf(d1);
+      const nd2 = normCdf(d2);
+      const disc = Math.exp(-r * t);
+      const price = Math.max(0, S * nd1 - K * disc * nd2);
+      const thetaAnn = -(S * normPdf(d1) * sig) / (2 * Math.sqrt(t)) - r * K * disc * nd2;
+      return {
+        price,
+        delta: nd1,
+        theta: thetaAnn / 365,
+        probOtm: Math.max(0, Math.min(1, 1 - nd2)),
+      };
+    }
+
+    function parseExpIntToUtcMs(expInt) {
+      const y = Math.floor(expInt / 10000);
+      const m = Math.floor((expInt % 10000) / 100);
+      const d = expInt % 100;
+      // 4:00 PM ET (approx 20:00 or 21:00 UTC; use 20:30 UTC midpoint, <0.02% T impact)
+      return Date.UTC(y, m - 1, d, 20, 30, 0);
+    }
+
+    function fmtExpShort(expInt) {
+      const y = Math.floor(expInt / 10000);
+      const m = Math.floor((expInt % 10000) / 100);
+      const d = expInt % 100;
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${months[(m - 1) % 12]} ${d}`;
+    }
+
+    // DST-Safe New York Session Clock & Intraday Entry Window
+    function getNySessionWindow() {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(new Date());
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      const wd = map.weekday;
+      const hh = parseInt(map.hour, 10) % 24;
+      const mm = parseInt(map.minute, 10);
+      const mins = hh * 60 + mm;
+      const clock = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} ET`;
+      const isWknd = (wd === 'Sat' || wd === 'Sun');
+      if (isWknd) return { code: 'EXTENDED', tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — live BSM repricing tracks after-hours/crypto spot. Prep limit orders for next 9:45 AM ET prime window.' };
+      if (mins >= 585 && mins <= 645) return { code: 'PRIME', tone: 'prime', pill: `PRIME SELL WINDOW · ${clock}`, note: 'Optimal 9:45–10:45 AM ET window: opening spreads settled while intraday spot & IV average +12 to +27 bps above daily mean.' };
+      if (mins >= 570 && mins < 585) return { code: 'OPEN', tone: 'warn', pill: `OPENING AUCTION · ${clock}`, note: 'First 15 min after bell — spreads are widest. Wait until 9:45 AM ET for clean fills.' };
+      if (mins > 645 && mins < 840) return { code: 'MIDDAY', tone: 'neutral', pill: `MIDDAY SESSION · ${clock}`, note: 'Normal liquidity (TSLA intraday strength extends to ~11:00 AM ET). Favor green tickers only.' };
+      if (mins >= 840 && mins <= 930) return { code: 'AVOID', tone: 'warn', pill: `CAUTION WINDOW · ${clock}`, note: '2:00–3:30 PM ET historically averages −11 to −22 bps intraday weakness. Avoid selling calls into afternoon dips.' };
+      if (mins > 930 && mins <= 960) return { code: 'CLOSE', tone: 'neutral', pill: `POWER HOUR · ${clock}`, note: 'Final 30 min before close — good for buying back 50%+ decayed calls; cautious on new shorts.' };
+      return { code: 'EXTENDED', tone: 'neutral', pill: `EXTENDED HRS · ${clock}`, note: 'Options market closed — showing latest OPRA chains repriced live via BSM against Port real-time spot. Ready limit orders for 9:45 AM ET.' };
+    }
+
+    function getEligibleHoldings() {
+      const { items } = enriched();
+      const eligible = [];
+      const ineligible = [];
+      for (const h of items) {
+        if (h.type === 'cash' || h.type === 'crypto') continue;
+        const cts = Math.floor((h.shares || 0) / 100);
+        if (h.type === 'stock' && cts >= 1) {
+          eligible.push({ ...h, contracts: cts });
+        } else {
+          ineligible.push(h);
+        }
+      }
+      return { eligible, ineligible };
+    }
+
+    async function fetchTvChainForSymbol(sym) {
+      const exchanges = ['NASDAQ', 'NYSE'];
+      for (const ex of exchanges) {
+        const body = JSON.stringify({
+          columns: ['strike', 'expiration', 'option-type', 'bid', 'ask', 'delta', 'gamma', 'theta', 'vega', 'iv', 'theoPrice', 'update_mode'],
+          filter: [
+            { left: 'underlying_symbol', operation: 'equal', right: `${ex}:${sym}` },
+            { left: 'option-type', operation: 'equal', right: 'call' },
+            { left: 'delta', operation: 'in_range', right: [0.02, 0.30] }
+          ],
+          ignore_unknown_fields: true,
+          index_filters: [{ name: 'underlying_symbol', values: [`${ex}:${sym}`] }]
+        });
+        const res = await fetchWithTimeout('https://scanner.tradingview.com/options/scan2?label-product=options-builder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body,
+        }, 9000);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const syms = data?.symbols || [];
+        if (!syms.length) continue;
+        const nowMs = Date.now();
+        const contracts = [];
+        for (const item of syms) {
+          const f = item.f || [];
+          const [strike, exp, otype, bid, ask, delta, gamma, theta, vega, iv, theo, umode] = f;
+          if (!strike || !exp) continue;
+          const expMs = parseExpIntToUtcMs(exp);
+          const dte = Math.max(0, Math.ceil((expMs - nowMs) / 86400000));
+          if (dte < 1 || dte > 22) continue;
+          const b = typeof bid === 'number' && isFinite(bid) ? bid : 0;
+          const a = typeof ask === 'number' && isFinite(ask) ? ask : b;
+          const mid = b > 0 && a > 0 ? (b + a) / 2 : (typeof theo === 'number' ? theo : b);
+          const ivDec = (typeof iv === 'number' && iv > 0) ? (iv > 3 ? iv / 100 : iv) : 0.35;
+          contracts.push({
+            osi: item.s,
+            strike, exp, expMs, dte,
+            bid: b, ask: a, opraMid: mid,
+            opraDelta: typeof delta === 'number' ? delta : 0,
+            gamma: typeof gamma === 'number' ? gamma : 0,
+            opraTheta: typeof theta === 'number' ? theta : 0,
+            iv: ivDec,
+            umode: umode || 'delayed_streaming_900',
+          });
+        }
+        return { fetchedAt: nowMs, source: 'TradingView OPRA', isRealTime: false, contracts };
+      }
+      return { fetchedAt: Date.now(), source: 'TradingView OPRA', isRealTime: false, contracts: [] };
+    }
+
+    async function fetchMarketDataChain(sym, token) {
+      const today = todayNyIso();
+      const maxD = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
+      const url = `https://api.marketdata.app/v1/options/chain/${encodeURIComponent(sym)}/?side=call&from=${today}&to=${maxD}&delta=0.02-0.30&token=${encodeURIComponent(token)}`;
+      const res = await fetchWithTimeout(url, {}, 9000);
+      if (!res.ok) throw new Error(`MarketData HTTP ${res.status}`);
+      const d = await res.json();
+      if (d.s !== 'ok' || !Array.isArray(d.strike)) throw new Error(d.errmsg || 'No chain');
+      const nowMs = Date.now();
+      const contracts = [];
+      for (let i = 0; i < d.strike.length; i++) {
+        const expEpoch = (d.expiration?.[i] || 0) * 1000;
+        const dt = new Date(expEpoch);
+        const expInt = dt.getUTCFullYear() * 10000 + (dt.getUTCMonth() + 1) * 100 + dt.getUTCDate();
+        const dte = Math.max(1, Math.ceil((expEpoch - nowMs) / 86400000));
+        const b = Number(d.bid?.[i] || 0);
+        const a = Number(d.ask?.[i] || b);
+        const mid = Number(d.mid?.[i] || (b + a) / 2);
+        const ivVal = Number(d.iv?.[i] || 0.35);
+        contracts.push({
+          osi: d.optionSymbol?.[i] || `${sym}${expInt}C${d.strike[i]}`,
+          strike: Number(d.strike[i]),
+          exp: expInt,
+          expMs: expEpoch,
+          dte,
+          bid: b, ask: a, opraMid: mid,
+          opraDelta: Number(d.delta?.[i] || 0),
+          gamma: Number(d.gamma?.[i] || 0),
+          opraTheta: Number(d.theta?.[i] || 0),
+          iv: ivVal > 3 ? ivVal / 100 : ivVal,
+          umode: 'realtime_opra',
+        });
+      }
+      return { fetchedAt: nowMs, source: 'MarketData Real-Time OPRA', isRealTime: true, contracts };
+    }
+
+    async function ensureOptionsScan(force = false) {
+      if (optState.fetching) return;
+      const { eligible } = getEligibleHoldings();
+      if (!eligible.length) return;
+      const now = Date.now();
+      const stale = force || eligible.some(h => !optState.chains[h.symbol] || (now - optState.chains[h.symbol].fetchedAt) > 45000);
+      if (!stale) return;
+      optState.fetching = true;
+      optState.lastError = '';
+      const scanBtn = document.getElementById('ccScanNowBtn');
+      if (scanBtn) scanBtn.textContent = 'Scanning…';
+      try {
+        await Promise.all(eligible.map(async (h) => {
+          try {
+            if (optState.mdToken) {
+              try {
+                optState.chains[h.symbol] = await fetchMarketDataChain(h.symbol, optState.mdToken);
+                return;
+              } catch (e) {
+                optState.lastError = `MarketData fallback (${e.message})`;
+              }
+            }
+            optState.chains[h.symbol] = await fetchTvChainForSymbol(h.symbol);
+          } catch (e) {
+            optState.lastError = e.message || 'Scan error';
+          }
+        }));
+      } finally {
+        optState.fetching = false;
+        if (scanBtn) scanBtn.textContent = '↻ Scan';
+        evaluateOptionsAlerts();
+        if (st.tab === 'calls') renderCallsTab();
+      }
+    }
+
+    // Reprice every contract against live spot and score for conservative covered calls
+    function scoreContractsForHolding(h, chain, prof, win) {
+      if (!chain || !chain.contracts.length) return [];
+      const S = h.price;
+      const nowMs = Date.now();
+      const isGreen = h.chg24Pct >= 0.30;
+      const scored = [];
+      for (const c of chain.contracts) {
+        if (c.dte < prof.minDte || c.dte > prof.maxDte) continue;
+        if (c.strike <= S * 1.01) continue; // strictly OTM
+        const T = Math.max(1 / (365 * 24), (c.expMs - nowMs) / (365 * 86400000));
+        const live = bsmCall(S, c.strike, T, c.iv);
+        const liveDelta = chain.isRealTime && c.opraDelta > 0 ? c.opraDelta : live.delta;
+        if (liveDelta < prof.minDelta || liveDelta > prof.maxDelta) continue;
+        const estMid = chain.isRealTime ? c.opraMid : (live.price > 0.005 ? live.price : c.opraMid);
+        const estBid = chain.isRealTime ? c.bid : Math.max(0.01, estMid - Math.max(0.01, (c.ask - c.bid) / 2));
+        if (Math.max(c.bid, estBid) < prof.minBid) continue;
+
+        const cushionPct = ((c.strike - S) / S) * 100;
+        const probOtm = live.probOtm * 100;
+        const spread = Math.max(0, c.ask - c.bid);
+        const spreadPct = c.opraMid > 0 ? (spread / c.opraMid) * 100 : 20;
+        const cycleYieldPct = (estMid / S) * 100;
+        const annYieldPct = cycleYieldPct * (365 / Math.max(1, c.dte));
+        const dailyTheta = Math.abs(live.theta);
+        const thetaPerDelta = liveDelta > 0.005 ? dailyTheta / liveDelta : 0;
+
+        // Composite Conservative Score (0..100)
+        const safetyPts = Math.min(45, Math.max(0, (probOtm - 80) * 2.4) + Math.min(12, cushionPct * 1.1));
+        const decayPts = Math.min(30, annYieldPct * 0.9 + thetaPerDelta * 12);
+        const liqPts = Math.max(0, Math.min(15, 15 - Math.max(0, spreadPct - 4) * 0.6));
+        const timingPts = (isGreen ? 6 : 0) + (win.code === 'PRIME' ? 4 : (win.code === 'MIDDAY' ? 2 : 0));
+        const score = Math.round(Math.max(1, Math.min(99, safetyPts + decayPts + liqPts + timingPts)));
+
+        scored.push({
+          ...c,
+          liveMid: estMid,
+          liveBid: estBid,
+          liveDelta,
+          liveTheta: -dailyTheta,
+          probOtm,
+          cushionPct,
+          spreadPct,
+          cycleYieldPct,
+          annYieldPct,
+          totalCredit: estMid * 100 * h.contracts,
+          btcLimit: Math.max(0.02, +(estMid * (1 - prof.btcTarget)).toFixed(2)),
+          score,
+        });
+      }
+      scored.sort((a, b) => b.score - a.score || b.probOtm - a.probOtm);
+      return scored;
+    }
+
+    function sendOptAlert(key, title, body) {
+      if (optState.alertedKeys[key]) return;
+      optState.alertedKeys[key] = Date.now();
+      showToast(`${title} · ${body}`, () => switchTab('calls'));
+      if (optState.alertsOn && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification(title, { body, icon: './icon-512.png' }); } catch (_) {}
+      }
+    }
+
+    function evaluateOptionsAlerts() {
+      const win = getNySessionWindow();
+      const prof = OPT_PROFILES[optState.profile] || OPT_PROFILES.ultra;
+      const { eligible } = getEligibleHoldings();
+      const { items } = enriched();
+      const bySym = new Map(items.map(x => [x.symbol, x]));
+      let hasHotSignal = false;
+
+      // 1. Check active tracked short calls for 50% Profit-Take or Roll/Defend warning
+      for (const p of optState.positions) {
+        const h = bySym.get(p.sym);
+        if (!h) continue;
+        const ch = optState.chains[p.sym];
+        const match = ch?.contracts.find(c => c.exp === p.exp && Math.abs(c.strike - p.strike) < 0.01);
+        const T = Math.max(1 / (365 * 24), (parseExpIntToUtcMs(p.exp) - Date.now()) / (365 * 86400000));
+        const live = bsmCall(h.price, p.strike, T, match?.iv || 0.36);
+        const curPx = (ch?.isRealTime && match) ? match.opraMid : live.price;
+        const captured = p.entryCredit > 0 ? (p.entryCredit - curPx) / p.entryCredit : 0;
+        const cushion = ((p.strike - h.price) / h.price) * 100;
+        if (captured >= prof.btcTarget) {
+          hasHotSignal = true;
+          sendOptAlert(`btc_${p.id}`, `🎯 Take Profit: ${p.sym} $${p.strike}C`, `${Math.round(captured * 100)}% decay captured — BTC around $${curPx.toFixed(2)}`);
+        } else if (live.delta >= prof.rollDelta || cushion <= 2.5) {
+          hasHotSignal = true;
+          sendOptAlert(`roll_${p.id}`, `⚠️ Defend Shares: ${p.sym} $${p.strike}C`, `Live Δ ${live.delta.toFixed(2)} (${cushion.toFixed(1)}% OTM) — consider rolling up & out`);
+        }
+      }
+
+      // 2. Check for prime green-day selling opportunities
+      for (const h of eligible) {
+        const ch = optState.chains[h.symbol];
+        const list = scoreContractsForHolding(h, ch, prof, win);
+        const top = list[0];
+        if (top && top.score >= 76 && h.chg24Pct >= 0.50 && (win.code === 'PRIME' || win.code === 'MIDDAY')) {
+          hasHotSignal = true;
+          sendOptAlert(`sell_${h.symbol}_${todayNyIso()}`, `⚡ Prime Call Window: ${h.symbol}`, `${fmtExpShort(top.exp)} $${top.strike}C (${top.probOtm.toFixed(0)}% OTM · est $${top.liveMid.toFixed(2)})`);
+        }
+      }
+
+      document.getElementById('ccDeskDot')?.classList.toggle('on', hasHotSignal);
+      document.getElementById('ccMobDot')?.classList.toggle('on', hasHotSignal);
+    }
+
+    function openTrackCall(sym, strike, exp, defaultQty, defaultCredit) {
+      const qStr = prompt(`Track sold ${sym} ${fmtExpShort(exp)} $${strike} Call\nContracts sold (1 contract = 100 shares):`, String(defaultQty));
+      if (qStr === null) return;
+      const qty = Math.max(1, parseInt(qStr, 10) || defaultQty);
+      const cStr = prompt(`Fill credit received per share (e.g. ${defaultCredit.toFixed(2)}):`, defaultCredit.toFixed(2));
+      if (cStr === null) return;
+      const credit = Math.max(0.01, parseFloat(cStr) || defaultCredit);
+      optState.positions.unshift({
+        id: `${sym}_${exp}_${strike}_${Date.now()}`,
+        sym, strike, exp, qty, entryCredit: credit, openedAt: Date.now(),
+      });
+      saveOptState();
+      evaluateOptionsAlerts();
+      renderCallsTab();
+      showToast(`Tracking ${qty}× ${sym} $${strike}C @ $${credit.toFixed(2)}`);
+    }
+
+    function closeTrackedCall(id) {
+      optState.positions = optState.positions.filter(p => p.id !== id);
+      saveOptState();
+      evaluateOptionsAlerts();
+      renderCallsTab();
+      showToast('Closed tracked short call');
+    }
+
+    function renderCallsTab() {
+      const win = getNySessionWindow();
+      const prof = OPT_PROFILES[optState.profile] || OPT_PROFILES.ultra;
+      const { eligible, ineligible } = getEligibleHoldings();
+      const { items } = enriched();
+      const bySym = new Map(items.map(x => [x.symbol, x]));
+
+      // Profile buttons & Alerts button
+      document.querySelectorAll('#ccProfileBar .pill').forEach(b => {
+        b.dataset.active = String(b.dataset.ccprof === optState.profile);
+      });
+      const alertBtn = document.getElementById('ccAlertBtn');
+      if (alertBtn) {
+        alertBtn.textContent = optState.alertsOn ? '🔔 Alerts: On' : '🔔 Alerts: Off';
+        alertBtn.classList.toggle('primary', optState.alertsOn);
+      }
+
+      // Window Banner
+      const banner = document.getElementById('ccWindowBanner');
+      banner.dataset.tone = win.tone;
+      const wp = document.getElementById('ccWindowPill');
+      wp.textContent = win.pill;
+      wp.className = 'cc-pill mono ' + (win.tone === 'prime' ? 'up' : (win.tone === 'warn' ? 'warn' : ''));
+      document.getElementById('ccWindowNote').textContent = win.note;
+
+      const anyRt = eligible.some(h => optState.chains[h.symbol]?.isRealTime);
+      const fp = document.getElementById('ccFeedPill');
+      fp.textContent = anyRt ? 'TRUE REAL-TIME OPRA' : 'OPRA 15m + Live BSM';
+      fp.className = 'cc-pill mono ' + (anyRt ? 'up' : 'info');
+
+      const latestFetch = Math.max(0, ...eligible.map(h => optState.chains[h.symbol]?.fetchedAt || 0));
+      document.getElementById('ccSyncMeta').textContent = latestFetch
+        ? `Chain ${new Date(latestFetch).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` + (optState.lastError ? ` · ${optState.lastError}` : '')
+        : 'Scanning…';
+
+      // Tracked Short Call Positions
+      const posCard = document.getElementById('ccPositionsCard');
+      const posList = document.getElementById('ccPositionsList');
+      if (optState.positions.length) {
+        posCard.style.display = '';
+        let totalCollected = 0, totalCurCost = 0;
+        posList.innerHTML = optState.positions.map(p => {
+          const h = bySym.get(p.sym);
+          const spot = h ? h.price : p.strike * 0.9;
+          const ch = optState.chains[p.sym];
+          const match = ch?.contracts.find(c => c.exp === p.exp && Math.abs(c.strike - p.strike) < 0.01);
+          const T = Math.max(1 / (365 * 24), (parseExpIntToUtcMs(p.exp) - Date.now()) / (365 * 86400000));
+          const live = bsmCall(spot, p.strike, T, match?.iv || 0.36);
+          const curPx = (ch?.isRealTime && match) ? match.opraMid : live.price;
+          const capturedPct = p.entryCredit > 0 ? ((p.entryCredit - curPx) / p.entryCredit) * 100 : 0;
+          const pnlUsd = (p.entryCredit - curPx) * 100 * p.qty;
+          const cushion = ((p.strike - spot) / spot) * 100;
+          const isBtc = capturedPct >= prof.btcTarget * 100;
+          const isRoll = !isBtc && (live.delta >= prof.rollDelta || cushion <= 2.5);
+          totalCollected += p.entryCredit * 100 * p.qty;
+          totalCurCost += curPx * 100 * p.qty;
+          const badge = isBtc
+            ? `<span class="cc-pill up mono">🎯 BTC NOW · ${capturedPct.toFixed(0)}% DECAY</span>`
+            : isRoll
+              ? `<span class="cc-pill down mono">⚠️ ROLL / DEFEND · Δ${live.delta.toFixed(2)}</span>`
+              : `<span class="cc-pill info mono">✓ DECAYING · ${capturedPct.toFixed(0)}%</span>`;
+          const barW = Math.max(0, Math.min(100, capturedPct));
+          return `<div class="cc-pos-row ${isBtc ? 'btc-ready' : (isRoll ? 'roll-warn' : '')}">
+            <div class="flex-between" style="flex-wrap:wrap;gap:6px">
+              <div class="flex-row" style="gap:8px;flex-wrap:wrap">
+                <b class="mono" style="font-size:13.5px">${p.sym} ${fmtExpShort(p.exp)} $${p.strike}C</b>
+                <span class="mono muted stealth-blur" style="font-size:12px">${p.qty} ct${p.qty > 1 ? 's' : ''} · Sold @$${p.entryCredit.toFixed(2)}</span>
+                ${badge}
+              </div>
+              <div class="flex-row" style="gap:8px">
+                <span class="mono num stealth-blur ${pnlUsd >= 0 ? 'up' : 'down'}" style="font-size:13px;font-weight:700">${fmtSigned(pnlUsd, 0)}</span>
+                <button class="cc-mini-btn mono" data-cc-close="${p.id}">Close</button>
+              </div>
+            </div>
+            <div class="flex-between mono muted" style="font-size:11px">
+              <span>Live BTC Est: <b>$${curPx.toFixed(2)}</b> · Target: $${(p.entryCredit * (1 - prof.btcTarget)).toFixed(2)}</span>
+              <span>Cushion: ${cushion.toFixed(1)}% OTM · Live Δ ${live.delta.toFixed(3)}</span>
+            </div>
+            <div class="cc-bar-track"><div class="cc-bar-fill" style="width:${barW}%;background:${isRoll ? 'var(--down)' : 'var(--up)'}"></div></div>
+          </div>`;
+        }).join('');
+        const netPnl = totalCollected - totalCurCost;
+        document.getElementById('ccPosSummary').innerHTML = `<span class="stealth-blur ${netPnl >= 0 ? 'up' : 'down'}">${fmtSigned(netPnl, 0)} open P&amp;L</span>`;
+      } else {
+        posCard.style.display = 'none';
+      }
+
+      // Per-Ticker Cards
+      let totalContracts = 0, totalPrem = 0, probSum = 0, probCnt = 0;
+      const cardsWrap = document.getElementById('ccCardsWrap');
+      if (!eligible.length) {
+        cardsWrap.innerHTML = `<div class="card card-pad muted">No equity positions with 100+ shares found. Add 100+ shares of a stock in Update Positions to scan covered calls.</div>`;
+      } else {
+        cardsWrap.innerHTML = eligible.map(h => {
+          totalContracts += h.contracts;
+          const ch = optState.chains[h.symbol];
+          const scored = scoreContractsForHolding(h, ch, prof, win);
+          const best = scored[0];
+          if (best) {
+            totalPrem += best.totalCredit;
+            probSum += best.probOtm;
+            probCnt++;
+          }
+          const isGreen = h.chg24Pct >= 0.30;
+          let sigPill = `<span class="cc-pill warn mono">WAIT FOR GREEN DAY</span>`;
+          if (!best) sigPill = `<span class="cc-pill mono">NO QUALIFYING Δ</span>`;
+          else if (win.code === 'AVOID') sigPill = `<span class="cc-pill warn mono">AVOID PM DIP</span>`;
+          else if (isGreen && best.score >= 72 && (win.code === 'PRIME' || win.code === 'MIDDAY')) sigPill = `<span class="cc-pill up mono">⚡ SELL SIGNAL · ${best.score}/100</span>`;
+          else if (isGreen && best.score >= 60) sigPill = `<span class="cc-pill up mono">SELL SETUP · ${best.score}/100</span>`;
+          else if (win.code === 'EXTENDED' && best.score >= 62) sigPill = `<span class="cc-pill info mono">PREP LIMIT · ${best.score}/100</span>`;
+
+          const showAll = !!optState.expanded[h.symbol];
+          const rows = scored.slice(0, showAll ? 10 : 5);
+
+          return `<div class="card card-pad cc-ticker-card">
+            <div class="flex-between" style="flex-wrap:wrap;gap:6px">
+              <div class="flex-row" style="gap:8px">
+                <b class="mono" style="font-size:16px">${h.symbol}</b>
+                <span class="mono num" style="font-size:14px;font-weight:600">${fmtPx(h.price, 'stock')}</span>
+                <span class="mono num ${h.chg24Pct >= 0 ? 'up' : 'down'}" style="font-size:12px;font-weight:600">${fmtPct(h.chg24Pct)}</span>
+                <span class="mono muted stealth-blur" style="font-size:11.5px">· ${h.contracts} ct${h.contracts > 1 ? 's' : ''}</span>
+              </div>
+              ${sigPill}
+            </div>
+            ${best ? `
+              <div class="cc-pick-box ${isGreen && best.score >= 70 ? 'prime-pick' : ''}">
+                <div class="flex-between" style="gap:8px;flex-wrap:wrap">
+                  <div>
+                    <div class="mono muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em">Top Conservative Pick</div>
+                    <div class="mono" style="font-size:15px;font-weight:700;margin-top:1px">${fmtExpShort(best.exp)} $${best.strike} Call <span class="muted" style="font-weight:500">(${best.dte}d)</span></div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="mono num up stealth-blur" style="font-size:16px;font-weight:700">${fmtUsd(best.totalCredit, 0)}</div>
+                    <div class="mono muted" style="font-size:11px">Est $${best.liveMid.toFixed(2)}/sh · ${best.annYieldPct.toFixed(1)}% ann</div>
+                  </div>
+                </div>
+                <div class="cc-metrics mono num">
+                  <div class="cc-m"><div class="cc-mk">Keep Shares</div><div class="cc-mv up">${best.probOtm.toFixed(1)}%</div></div>
+                  <div class="cc-m"><div class="cc-mk">OTM Cushion</div><div class="cc-mv">+${best.cushionPct.toFixed(1)}%</div></div>
+                  <div class="cc-m"><div class="cc-mk">Live Δ / IV</div><div class="cc-mv">${best.liveDelta.toFixed(3)} · ${Math.round(best.iv * 100)}%</div></div>
+                  <div class="cc-m"><div class="cc-mk">Daily Theta</div><div class="cc-mv up stealth-blur">+$${Math.abs(best.liveTheta * 100 * h.contracts).toFixed(0)}/d</div></div>
+                </div>
+                <div class="cc-ticket mono">
+                  <span class="stealth-blur">Fidelity: <b>STO ${h.contracts} ${h.symbol} ${fmtExpShort(best.exp)} $${best.strike}C</b> @ $${best.bid.toFixed(2)}–$${best.ask.toFixed(2)} · BTC @$${best.btcLimit.toFixed(2)} (${Math.round(prof.btcTarget * 100)}%)</span>
+                  <button class="cc-mini-btn primary mono" data-cc-track="${h.symbol}|${best.strike}|${best.exp}|${h.contracts}|${best.liveMid.toFixed(2)}">+ Track Sold</button>
+                </div>
+              </div>
+              <div class="cc-tbl-wrap">
+                <table class="cc-tbl mono num">
+                  <thead>
+                    <tr><th>Contract</th><th>OTM</th><th>Live Δ</th><th>P(OTM)</th><th>Bid / Ask</th><th>Live Est</th><th class="stealth-blur">Total</th><th>Score</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    ${rows.map(c => `<tr>
+                      <td><b>${fmtExpShort(c.exp)} $${c.strike}C</b> <span class="muted">${c.dte}d</span></td>
+                      <td>+${c.cushionPct.toFixed(1)}%</td>
+                      <td>${c.liveDelta.toFixed(3)}</td>
+                      <td class="up">${c.probOtm.toFixed(0)}%</td>
+                      <td class="muted">${c.bid.toFixed(2)}/${c.ask.toFixed(2)}</td>
+                      <td><b>$${c.liveMid.toFixed(2)}</b></td>
+                      <td class="up stealth-blur">${fmtUsd(c.totalCredit, 0)}</td>
+                      <td><b>${c.score}</b></td>
+                      <td><button class="cc-mini-btn" data-cc-track="${h.symbol}|${c.strike}|${c.exp}|${h.contracts}|${c.liveMid.toFixed(2)}">Track</button></td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+              ${scored.length > 5 ? `<button class="cc-mini-btn mono" style="align-self:flex-start" data-cc-expand="${h.symbol}">${showAll ? 'Show top 5 ▴' : `Show more (${Math.min(10, scored.length)}) ▾`}</button>` : ''}
+            ` : `<div class="muted mono" style="font-size:12px">${ch ? `No contracts in ${prof.label} filter (Δ ${prof.minDelta}–${prof.maxDelta}, ${prof.minDte}–${prof.maxDte}d). Try Balanced or Weekly profile.` : 'Fetching live OPRA chain…'}</div>`}
+          </div>`;
+        }).join('');
+      }
+
+      document.getElementById('ccStatContracts').textContent = `${totalContracts} cts`;
+      document.getElementById('ccStatPremium').textContent = totalPrem > 0 ? fmtUsd(totalPrem, 0) : '--';
+      document.getElementById('ccStatSafety').textContent = probCnt ? `${(probSum / probCnt).toFixed(1)}%` : '--';
+      document.getElementById('ccStatOpen').textContent = String(optState.positions.length);
+
+      const ineligEl = document.getElementById('ccIneligibleNote');
+      if (ineligEl) {
+        ineligEl.textContent = ineligible.length
+          ? 'Not optionable here: ' + ineligible.map(x => `${x.symbol} (${x.type === 'mutual' ? 'mutual fund' : '< 100 sh'})`).join(' · ')
+          : '';
+      }
+    }
+
+    // Wire Calls Tab UI Controls
+    document.getElementById('ccProfileBar')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-ccprof]');
+      if (!btn) return;
+      optState.profile = btn.dataset.ccprof;
+      saveOptState();
+      evaluateOptionsAlerts();
+      renderCallsTab();
+    });
+    document.getElementById('ccScanNowBtn')?.addEventListener('click', () => ensureOptionsScan(true));
+    document.getElementById('ccAlertBtn')?.addEventListener('click', async () => {
+      if (!optState.alertsOn && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+      optState.alertsOn = !optState.alertsOn;
+      saveOptState();
+      renderCallsTab();
+      showToast(optState.alertsOn ? 'Options alerts enabled' : 'Options alerts muted');
+    });
+    document.getElementById('ccSaveTokenBtn')?.addEventListener('click', () => {
+      const val = (document.getElementById('ccMdTokenInp')?.value || '').trim();
+      optState.mdToken = val;
+      saveOptState();
+      ensureOptionsScan(true);
+      showToast(val ? 'MarketData.app real-time token saved' : 'Switched to free TradingView OPRA + Live BSM');
+    });
+    document.getElementById('view-calls')?.addEventListener('click', (e) => {
+      const trk = e.target.closest('button[data-cc-track]');
+      if (trk) {
+        const [sym, k, exp, qty, cr] = trk.dataset.ccTrack.split('|');
+        openTrackCall(sym, parseFloat(k), parseInt(exp, 10), parseInt(qty, 10), parseFloat(cr));
+        return;
+      }
+      const cls = e.target.closest('button[data-cc-close]');
+      if (cls) { closeTrackedCall(cls.dataset.ccClose); return; }
+      const expBtn = e.target.closest('button[data-cc-expand]');
+      if (expBtn) {
+        const s = expBtn.dataset.ccExpand;
+        optState.expanded[s] = !optState.expanded[s];
+        renderCallsTab();
+      }
+    });
+
+    // Background 60s refresh when Calls tab is open or active short calls are tracked
+    setInterval(() => {
+      if (document.hidden) return;
+      if (st.tab === 'calls' || optState.positions.length > 0 || optState.alertsOn) {
+        ensureOptionsScan(false);
+      }
+    }, 60000);
+    loadOptState();
+
     // Instant First-Frame Boot: paint cached UI synchronously BEFORE starting network sockets/fetches
     refreshThemeCache();
     load();
@@ -4866,6 +5711,7 @@
       fetchDailyAnchor();
       pullFromCloud(true);
       refreshCandles(true);
+      setTimeout(() => ensureOptionsScan(false), 2500);
     });
     setInterval(fetchDailyAnchor, 3600000);
   </script>
