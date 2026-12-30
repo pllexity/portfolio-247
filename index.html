@@ -1248,7 +1248,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v27 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v28 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -4398,7 +4398,7 @@
       const dActive = (t === 'pie') ? 'home' : t;
       document.querySelectorAll('.desk-nav-btn').forEach(b => { b.dataset.active = String(b.dataset.dtab === dActive); });
       if (t === 'home' || t === 'pie') markDirty();
-      if (t === 'calls') ensureOptionsScan(false);
+      if (t === 'calls') { lastCallsPaintAt = 0; ensureOptionsScan(false); }
       renderActiveTab();
     }
 
@@ -5398,15 +5398,19 @@
       const win = getNySessionWindow();
       if (!win.isActiveWindow) return Infinity; // Strictly paused outside 9:00 AM – 5:00 PM ET (0 Worker calls!)
       if (optState.publicStatus !== 'live') return 45000;
+      // Background isolation: when viewing Home/Pie/Edit/Feeds, never compete with 3s portfolio updates
+      if (st.tab !== 'calls') return 30000;
       if (optState.pollMode !== 'auto') return Math.max(3, parseInt(optState.pollMode, 10) || 6) * 1000;
       if (!win.isRth) return 30000; // 9:00–9:30 AM & 4:00–5:00 PM ET light settle
-      return win.isBellBurst ? 3000 : 6000; // 3s open-bell burst (9:30–10:45 AM ET), 6s regular hours (~14.5k/100k Cloudflare free cap)
+      return win.isBellBurst ? 3000 : 6000; // 3s open-bell burst (9:30–10:45 AM ET), 6s regular hours
     }
 
     function scheduleOptPollLoop() {
       if (optState.pollTimer) clearInterval(optState.pollTimer);
       optState.pollTimer = setInterval(() => {
         if (document.hidden) return;
+        // Never interrupt active 120Hz chart scrubbing
+        if (st.scrubIdx != null || st.scrubRange != null) return;
         const win = getNySessionWindow();
         if (!win.isActiveWindow) return; // Zero background Worker traffic outside 9:00 AM – 5:00 PM ET
         if (optState.publicStatus !== 'live' && (Date.now() - optState.lastHealthAt) >= 120000) {
@@ -5458,7 +5462,7 @@
         optState.fetching = false;
         if (scanBtn) scanBtn.textContent = '↻ Scan';
         evaluateOptionsAlerts();
-        if (st.tab === 'calls') renderCallsTab();
+        if (st.tab === 'calls') renderCallsTab(true);
       }
     }
 
@@ -5596,7 +5600,7 @@
       });
       saveOptState();
       evaluateOptionsAlerts();
-      renderCallsTab();
+      renderCallsTab(true);
       showToast(`Tracking ${qty}× ${sym} $${strike}C @ $${credit.toFixed(2)}`);
     }
 
@@ -5604,11 +5608,15 @@
       optState.positions = optState.positions.filter(p => p.id !== id);
       saveOptState();
       evaluateOptionsAlerts();
-      renderCallsTab();
+      renderCallsTab(true);
       showToast('Closed tracked short call');
     }
 
-    function renderCallsTab() {
+    let lastCallsPaintAt = 0;
+    function renderCallsTab(force = false) {
+      const nowPerf = performance.now();
+      if (!force && (nowPerf - lastCallsPaintAt) < 1200) return;
+      lastCallsPaintAt = nowPerf;
       const win = getNySessionWindow();
       const prof = OPT_PROFILES[optState.profile] || OPT_PROFILES.ultra;
       const { eligible, ineligible } = getEligibleHoldings();
@@ -5829,7 +5837,7 @@
       optState.profile = btn.dataset.ccprof;
       saveOptState();
       evaluateOptionsAlerts();
-      renderCallsTab();
+      renderCallsTab(true);
     });
     document.getElementById('ccScanNowBtn')?.addEventListener('click', async () => {
       if (optState.publicStatus !== 'live') await checkPublicHealth(false);
@@ -5841,7 +5849,7 @@
       }
       optState.alertsOn = !optState.alertsOn;
       saveOptState();
-      renderCallsTab();
+      renderCallsTab(true);
       showToast(optState.alertsOn ? 'Options & activation alerts enabled' : 'Options alerts muted');
     });
     document.getElementById('ccTestConnBtn')?.addEventListener('click', () => {
@@ -5888,7 +5896,7 @@
       if (expBtn) {
         const s = expBtn.dataset.ccExpand;
         optState.expanded[s] = !optState.expanded[s];
-        renderCallsTab();
+        renderCallsTab(true);
       }
     });
 
@@ -5903,7 +5911,10 @@
       fetchDailyAnchor();
       pullFromCloud(true);
       refreshCandles(true);
-      setTimeout(() => ensureOptionsScan(false), 2500);
+      setTimeout(() => {
+        if (st.tab === 'calls' || optState.positions.length > 0 || optState.alertsOn) ensureOptionsScan(false);
+        else checkPublicHealth(false);
+      }, 2500);
     });
     setInterval(fetchDailyAnchor, 3600000);
   </script>
