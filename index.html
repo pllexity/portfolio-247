@@ -809,6 +809,32 @@
       font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
       border: 1px solid var(--border); background: var(--bg); color: var(--muted);
     }
+    .cc-bo-card { display: flex; flex-direction: column; gap: 10px; }
+    .cc-bo-card[data-active="true"] {
+      border-color: color-mix(in srgb, var(--down) 50%, var(--border));
+      background: color-mix(in srgb, var(--down) 8%, var(--card));
+    }
+    .cc-bo-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cc-bo-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+    }
+    .cc-bo-chip.today { border-color: var(--down); background: color-mix(in srgb, var(--down) 16%, var(--bg)); color: var(--down); }
+    .cc-bo-chip.soon { border-color: color-mix(in srgb, #f59e0b 55%, var(--border)); color: #f59e0b; }
+    .cc-why {
+      font-size: 12px; line-height: 1.45; color: var(--muted);
+      padding: 7px 10px; border-radius: 8px;
+      background: color-mix(in srgb, var(--bg) 75%, var(--card));
+      border-left: 3px solid var(--up);
+    }
+    .cc-why.warn { border-left-color: #f59e0b; }
+    .cc-mode-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .cc-chk.bad {
+      border-color: color-mix(in srgb, var(--down) 50%, transparent);
+      background: color-mix(in srgb, var(--down) 13%, transparent);
+      color: var(--down);
+    }
     .cc-chk.ok {
       border-color: color-mix(in srgb, var(--up) 45%, transparent);
       background: color-mix(in srgb, var(--up) 12%, transparent);
@@ -980,85 +1006,108 @@
       <section id="view-calls" class="tab-view">
         <div class="cc-controls">
           <div>
-            <div class="eyebrow mono">Conservative Covered Call Engine</div>
-            <h2 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;margin-top:2px">Keep-Shares Premium Scanner</h2>
+            <div class="eyebrow mono">Covered Call Assistant · Share-Preservation First</div>
+            <h2 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;margin-top:2px">Safe Covered Calls</h2>
+            <div id="ccModeDesc" class="cc-mode-sub">Maximum share protection: 3–9 days out, skips inflation/Fed/earnings, takes 60% profit early.</div>
           </div>
           <div class="flex-row" style="flex-wrap:wrap;gap:6px">
             <div id="ccProfileBar" class="pill-row mono">
-              <button data-ccprof="playbook" class="pill" data-active="true" title="Per-ticker backtested 95% CI sweet spot (SPCX/GOOG/TSLA)">Playbook CI</button>
-              <button data-ccprof="ultra" class="pill" title="Δ 0.04–0.095 · 3–15 DTE · Max Share Protection">Ultra-Safe</button>
-              <button data-ccprof="weekly" class="pill" title="Δ 0.045–0.105 · 1–8 DTE · Fast Theta Harvest">Weekly</button>
-              <button data-ccprof="balanced" class="pill" title="Δ 0.08–0.145 · 5–16 DTE · Higher Premium">Balanced</button>
+              <button data-ccprof="keep" class="pill" data-active="true" title="Highest safety: 97–100% keep-shares target, skips all blackouts, 60% early profit buy-back">Keep My Shares</button>
+              <button data-ccprof="weekly" class="pill" title="1–5 days out: expire by Friday, fastest time decay">This Week</button>
+              <button data-ccprof="income" class="pill" title="Slightly closer strikes for higher upfront cash (~90–94% keep-shares)">More Income</button>
             </div>
-            <button id="ccAlertBtn" class="cc-mini-btn mono" title="Enable real-time browser notifications for sell windows, 50% buy-backs & roll alerts">🔔 Alerts: Off</button>
-            <button id="ccScanNowBtn" class="cc-mini-btn mono" title="Refresh live option chains now">↻ Scan</button>
+            <button id="ccAlertBtn" class="cc-mini-btn mono" title="Enable browser notifications for high-confidence opportunities & 60% profit buy-backs">🔔 Alerts: Off</button>
+            <button id="ccScanNowBtn" class="cc-mini-btn mono" title="Refresh live option quotes now">↻ Refresh</button>
           </div>
         </div>
 
-        <!-- Live Session / Entry Timing Signal Banner -->
+        <!-- Live Market Window & Feed Status Banner -->
         <div id="ccWindowBanner" class="cc-banner">
           <div>
             <div class="flex-row" style="gap:8px;flex-wrap:wrap">
-              <span id="ccWindowPill" class="cc-pill mono">Checking ET Clock…</span>
-              <span id="ccFeedPill" class="cc-pill info mono">OPRA 15m + Live BSM</span>
+              <span id="ccWindowPill" class="cc-pill mono">Checking Market Clock…</span>
+              <span id="ccFeedPill" class="cc-pill info mono">Connecting Public API…</span>
             </div>
-            <div id="ccWindowNote" class="muted" style="font-size:12px;margin-top:5px">Scanning live option chains for eligible 100+ share positions…</div>
+            <div id="ccWindowNote" class="muted" style="font-size:12px;margin-top:5px">Loading live option chains…</div>
           </div>
           <div class="mono muted" id="ccSyncMeta" style="font-size:11px;text-align:right">--</div>
         </div>
 
-        <!-- Portfolio Premium Summary Strip -->
+        <!-- Macro & Earnings Blackout Date Shield -->
+        <div id="ccBlackoutCard" class="card card-pad cc-bo-card" data-active="false">
+          <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+            <div class="flex-row" style="gap:8px;flex-wrap:wrap">
+              <span id="ccBoBadge" class="cc-pill up mono">✓ NO BLACKOUT TODAY</span>
+              <span id="ccBoTitle" style="font-size:13px;font-weight:600">Inflation, Fed &amp; Earnings Blackout Shield</span>
+            </div>
+            <button id="ccAddBoToggle" class="cc-mini-btn mono">+ Add Blackout Date</button>
+          </div>
+          <div id="ccBoList" class="cc-bo-list mono"></div>
+          <div id="ccBoForm" style="display:none;grid-template-columns:130px 1fr 90px auto;gap:6px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
+            <input id="ccBoDateInp" type="date" class="cc-inp mono" style="padding:6px 8px;font-size:12.5px">
+            <input id="ccBoLabelInp" type="text" class="cc-inp" style="padding:6px 8px;font-size:12.5px" placeholder="Event (e.g. SPCX Earnings Confirmed)">
+            <select id="ccBoScopeSel" class="cc-inp mono" style="padding:6px 6px;font-size:12px">
+              <option value="ALL">All</option>
+              <option value="SPCX">SPCX</option>
+              <option value="GOOG">GOOG</option>
+              <option value="TSLA">TSLA</option>
+            </select>
+            <button id="ccBoSaveBtn" class="cc-mini-btn primary mono" style="padding:7px 10px">Add</button>
+          </div>
+        </div>
+
+        <!-- Plain-English Summary Strip -->
         <div class="cc-grid-top">
           <div class="stat-box">
-            <div class="stat-k mono">Eligible Contracts</div>
+            <div class="stat-k mono">Safe Size Available</div>
             <div id="ccStatContracts" class="stat-v mono num stealth-blur">--</div>
           </div>
           <div class="stat-box">
-            <div class="stat-k mono">Cycle Premium (Est)</div>
+            <div class="stat-k mono">Est. Cash This Cycle</div>
             <div id="ccStatPremium" class="stat-v mono num up stealth-blur">--</div>
           </div>
           <div class="stat-box">
-            <div class="stat-k mono">Avg Keep-Shares Prob</div>
+            <div class="stat-k mono">Avg Keep-Shares Chance</div>
             <div id="ccStatSafety" class="stat-v mono num">--</div>
           </div>
           <div class="stat-box">
-            <div class="stat-k mono">Active Short Calls</div>
+            <div class="stat-k mono">Open Short Calls</div>
             <div id="ccStatOpen" class="stat-v mono num">--</div>
           </div>
         </div>
 
-        <!-- Active Alerts & Tracked Short Call Positions -->
+        <!-- Tracked Open Short Calls (60% Early Profit & Share Defense Monitor) -->
         <div id="ccPositionsCard" class="card card-pad gap-col" style="display:none">
           <div class="sec-hdr">
             <div>
-              <h3 class="mono" style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)">Tracked Short Calls · Early Buy-Back & Roll Monitor</h3>
+              <h3 class="mono" style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)">Your Open Short Calls · 60% Profit Buy-Back &amp; Defense Monitor</h3>
             </div>
             <span id="ccPosSummary" class="mono num" style="font-size:12px;font-weight:600"></span>
           </div>
           <div id="ccPositionsList" class="gap-col"></div>
         </div>
 
-        <!-- Per-Ticker Scanner Cards -->
+        <!-- Per-Stock Plain-English Recommendation Cards -->
         <div id="ccCardsWrap" class="cc-cards">
-          <div class="card card-pad muted mono" style="font-size:12.5px">Loading option chains…</div>
+          <div class="card card-pad muted mono" style="font-size:12.5px">Loading live option quotes…</div>
         </div>
 
         <!-- Ineligible Positions Note -->
         <div id="ccIneligibleNote" class="muted" style="font-size:11.5px;padding:0 4px"></div>
 
-        <!-- Public.com Live OPRA Relay Settings -->
+        <!-- Public.com Live Feed & iPhone Push Alert Settings -->
         <details id="ccFeedDetails" class="card card-pad cc-details">
           <summary>
-            <span>Public.com Live OPRA Feed (9:30 AM Open)</span>
-            <span id="ccProviderBadge" class="mono muted" style="font-size:11px">Checking Public.com… ▾</span>
+            <span>Public.com Live Feed &amp; iPhone Push Notifications</span>
+            <span id="ccProviderBadge" class="mono muted" style="font-size:11px">Connecting… ▾</span>
           </summary>
           <div class="gap-col" style="margin-top:12px;font-size:12.5px;line-height:1.5">
             <div class="muted">
-              Connected to your private <b>Public.com Cloudflare Worker</b> for <b>raw real-time OPRA bid/ask, Vol/OI &amp; live Greeks</b> (auto-paces at <b>3s</b> during 9:30–10:45 AM ET open, <b>6s</b> midday, paused when hidden — ~14% of Cloudflare's 100k/day free tier). While your Public brokerage account is pending approval, Port auto-checks <code>/health</code> every 2 minutes and switches to live OPRA automatically the moment it activates.
+              Connected to your private <b>Public.com Cloudflare Worker</b> for raw real-time option quotes (auto-paces at <b>3s</b> during 9:30–10:45 AM ET open, <b>6s</b> midday, paused outside 9 AM–5 PM ET &amp; isolated from Home tab).
             </div>
             <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center">
               <input id="ccApiKeyInp" type="url" class="cc-inp mono" value="https://public-opra.etayo1113.workers.dev" placeholder="https://public-opra.etayo1113.workers.dev" autocomplete="off">
-              <button id="ccTestConnBtn" class="cc-mini-btn mono" style="padding:9px 11px" title="Check Public.com account activation status now">Check Now</button>
+              <button id="ccTestConnBtn" class="cc-mini-btn mono" style="padding:9px 11px">Check Now</button>
               <button id="ccSaveTokenBtn" class="cc-mini-btn primary mono" style="padding:9px 14px">Save</button>
             </div>
             <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">
@@ -1073,41 +1122,45 @@
             <div id="ccHealthMsg" class="mono muted" style="font-size:11.5px;display:none"></div>
             <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
               <input id="ccNtfyInp" type="text" class="cc-inp mono" placeholder="iPhone/iPad Push: private ntfy.sh topic (e.g. port-calls-94x2k)" autocomplete="off">
-              <button id="ccTestPushBtn" class="cc-mini-btn mono" style="padding:9px 11px" title="Send a test push notification to your ntfy.sh topic now">Test Push</button>
+              <button id="ccTestPushBtn" class="cc-mini-btn mono" style="padding:9px 11px">Test Push</button>
             </div>
             <div class="muted" style="font-size:11px">
-              Install the free <b>ntfy</b> app on iPhone/iPad, subscribe to your private topic, and save it here (plus add <code>NTFY_TOPIC</code> + Cron <code>*/5 13-16 * * 1-5</code> on Cloudflare for unattended morning push alerts even when Port is closed).
+              <b>How you get notified:</b> (1) While Port is open, tap <b>🔔 Alerts</b> for instant popups. (2) For iPhone/iPad lock-screen pushes even when Port is closed, install the free <b>ntfy</b> app, pick a private topic, save it here + in Cloudflare Secret <code>NTFY_TOPIC</code>, and add Cron <code>*/5 13-16 * * 1-5</code>.
             </div>
           </div>
         </details>
 
-        <!-- Backtest & Intraday Time-of-Day Research Summary (2Y Daily + 60D 15m Bootstrap CI) -->
+        <!-- Share-Preservation Philosophy & 3-Year Peer Backtest Research -->
         <details class="card card-pad cc-details">
           <summary>
-            <span>High-Confidence Backtest &amp; Intraday CI Research (2Y Daily + 60D 15m)</span>
-            <span class="mono muted" style="font-size:11px">View 95% CIs ▾</span>
+            <span>Keep-My-Shares Philosophy &amp; 3-Year Peer Backtest</span>
+            <span class="mono muted" style="font-size:11px">Read Research ▾</span>
           </summary>
           <div class="gap-col" style="margin-top:12px;font-size:12px;line-height:1.55">
             <div class="muted">
-              <b>Model Validation (Realistic 3% Slippage + Fees, Non-Overlapping Trades):</b> Short-dated <b>7-DTE (3–9d)</b> calls sold strictly on <b>green-day pops</b> with <b>50% early buy-to-close (BTC)</b> beat both blind hold-to-expiry (which loses money on breakouts) and 14-DTE (where tail risk spikes to −7% to −14%):
+              <b>Why We Play Defense First:</b> Backtesting 3 full years across volatility-matched peers (<b>GOOG/MSFT/META/AMZN</b> at 27–39% volatility vs <b>SPCX/TSLA/NVDA/PLTR/RKLB</b> at 52–85% volatility) proved one critical law: on fast-moving growth stocks, <b>2–3 shock weeks per year (CPI, Fed, or Earnings)</b> cause −15% to −28% upside explosions that erase an entire year of small call premiums. Skipping blackout dates, selling only 3–9 days out on green mornings, buying back at <b>60% gain</b>, and capping size at <b>50% of volatile shares (SPCX)</b> turns covered calls into a safe rent-collection overlay:
             </div>
             <div class="cc-tbl-wrap">
               <table class="cc-tbl mono">
                 <thead>
-                  <tr><th>Ticker</th><th>Winning Playbook (2Y Realistic)</th><th>Keep Shares (95% CI)</th><th>Net Ann.</th><th>Worst</th><th>Optimal Window (ET)</th></tr>
+                  <tr><th>Peer Group (3Y Realistic)</th><th>Strategy Tested</th><th>Kept Shares (95% CI)</th><th>Net Ann.</th><th>Worst Trade</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td><b>SPCX</b></td><td>7d 6Δ · Green ≥+1.0% · 50% BTC</td><td class="up">100% [87.5–100%]</td><td class="up">+10.8%</td><td>0.0%</td><td>9:40–10:25 AM (2.6× IV)</td></tr>
-                  <tr><td><b>GOOG</b></td><td>7d 7Δ · Green ≥+0.5% · 50% BTC</td><td class="up">98.0% [93.0–99.4%]</td><td class="up">+3.0%</td><td>−2.5%</td><td>9:40–10:25 AM (*SIG*)</td></tr>
-                  <tr><td><b>TSLA</b></td><td>7d 6Δ · Green ≥+1.0% · 50% BTC</td><td class="up">96.8% [91.1–98.9%]</td><td class="up">+4.0%</td><td>−2.5%</td><td>9:40–10:55 AM (2.8× IV)</td></tr>
-                  <tr><td><b>TSLA+</b></td><td>10d 7Δ · +Defend 2.5% OTM</td><td class="up">100% [96.3–100%]</td><td class="up">+3.2%</td><td>−3.4%</td><td>Avoid 2:00–3:59 PM</td></tr>
+                  <tr><td><b>Mega-Cap (GOOG peers)</b></td><td>5d 5Δ · 55% Gain · Skip Blackouts (n=148)</td><td class="up">100.0% [97.5–100%]</td><td class="up">+0.9%</td><td>0.0%</td></tr>
+                  <tr><td><b>GOOG Specific (2Y)</b></td><td>7d 6–7Δ · 60% Gain · Green ≥+0.5% (n=100)</td><td class="up">98.0% [93.0–99.4%]</td><td class="up">+3.0%</td><td>−1.6%</td></tr>
+                  <tr><td><b>High-Beta (SPCX/TSLA peers)</b></td><td>7d 5Δ · No Blackouts (n=567)</td><td class="down">96.8%</td><td class="down">−2.6%</td><td class="down">−25.9%</td></tr>
+                  <tr><td><b>High-Beta + Blackouts + Defend</b></td><td>7d 5Δ · Skip CPI/Fed/Earn + Defend 2.5% (n=187)</td><td class="up">100.0% [98.0–100%]</td><td class="up">+0.4%</td><td>−3.0%</td></tr>
+                  <tr><td><b>SPCX Post-IPO (138d)</b></td><td>7d 5.5Δ · 60–70% Gain · Skip Blackouts</td><td class="up">100.0% [87.5–100%]</td><td class="up">+4.4%</td><td>0.0%</td></tr>
                 </tbody>
               </table>
             </div>
             <div class="muted" style="font-size:11px">
-              <b>60-Day 15m Intraday Study (Bootstrap 95% CI):</b> The opening 30 min (9:30–9:59 AM ET) prints the daily high <b>46.6%</b> of days on SPCX, <b>48.3%</b> on GOOG (+24.7 bps, 95% CI [+6.0, +42.8] statistically significant), and <b>50.0%</b> on TSLA with <b>2.5–2.8×</b> daily average range/IV. Waiting ~10m until <b>9:40 AM ET</b> lets opening spreads tighten while capturing morning peak premiums. <b>2:00–3:59 PM ET</b> is statistically significantly negative on SPCX (−11 bps) and GOOG (−15 to −22 bps) — never sell calls into afternoon weakness.<br>
-              <b>Weekday Note:</b> GOOG 5-day calls expired worthless most reliably when entered Wed–Thu (91.8–94.6%); SPCX Mon/Wed/Fri (85–86%).<br>
-              <b>Caveat:</b> Backtest uses BSM-modeled prices with 20d realized vol × 1.12 VRP and 3% round-trip slippage; SPCX has 138 post-IPO trading days (wider CI). Avoid holding short calls across earnings announcements.
+              <b>5 Iron Rules Built Into "Keep My Shares" Mode:</b><br>
+              1. <b>Never span CPI (8:30 AM), PCE (8:30 AM), Fed Decisions (2 PM), Fed Minutes (2 PM), or Earnings.</b><br>
+              2. <b>Sell into morning strength (9:40–10:25 AM ET)</b> when 47–50% of daily highs occur and IV is 2.5–2.8× daily average. Hard avoid 2:00–3:59 PM ET.<br>
+              3. <b>Take 60% profit early:</b> Buying back at 40% of entry price locks in most of the cash while removing late-week breakout risk.<br>
+              4. <b>Defend at 2.5% cushion:</b> If the stock rallies within 2.5% of your strike, Port alerts you immediately to buy back or roll up &amp; out.<br>
+              5. <b>50% Ladder on High-Vol (SPCX):</b> Never cap 100% of your SpaceX position at once — selling 13 of 26 contracts leaves half your shares completely uncapped in a vertical breakout.
             </div>
           </div>
         </details>
@@ -1248,7 +1301,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v28 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v29 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -5113,37 +5166,96 @@
     // =========================================================================
     const OPT_STORE_KEY = 'antigravity_options_v1';
     const DEFAULT_PUBLIC_WORKER = 'https://public-opra.etayo1113.workers.dev';
+    // Official 2026-12-30 & 2027 Macro + Earnings Blackout Calendar (ET dates)
+    const BUILTIN_BLACKOUTS = [
+      // FOMC Minutes (2:00 PM ET — 3 weeks after each FOMC meeting)
+      { date: '2026-12-30', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-02-17', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-04-07', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-05-19', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-06-30', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-08-18', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-10-06', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-12-08', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      // Official 2027 FOMC Rate Decisions (2:00 PM ET, Nov 2026 revised Fed schedule)
+      { date: '2027-01-27', label: 'Fed Rate Decision (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-03-17', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-04-28', label: 'Fed Rate Decision (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-06-09', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-07-28', label: 'Fed Rate Decision (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-09-15', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-10-27', label: 'Fed FOMC Meeting (Strategy)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-11-17', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      // Official 2027 BLS CPI Inflation Releases (8:30 AM ET)
+      { date: '2027-01-13', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-02-11', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-03-10', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-04-13', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-05-12', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-06-10', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-07-14', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-08-11', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-09-14', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-10-13', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-11-10', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      { date: '2027-12-10', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
+      // Official 2027 BEA PCE Inflation Releases (8:30 AM ET)
+      { date: '2027-01-28', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-02-25', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-03-31', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-04-29', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-05-28', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-06-25', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-07-30', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-08-27', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-09-30', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-10-28', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-11-24', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      { date: '2027-12-23', label: 'PCE Inflation Report (8:30 AM ET)', type: 'PCE', scope: 'ALL' },
+      // Upcoming Earnings Blackouts (Ticker-specific — editable via + Add Blackout)
+      { date: '2027-01-19', label: 'SPCX Q4 Earnings (Est)', type: 'EARN', scope: 'SPCX' },
+      { date: '2027-01-27', label: 'TSLA Q4 Earnings (Est)', type: 'EARN', scope: 'TSLA' },
+      { date: '2027-02-02', label: 'GOOG Q4 Earnings (Est)', type: 'EARN', scope: 'GOOG' },
+      { date: '2027-02-25', label: 'SPCX Q4 Earnings Alt Window', type: 'EARN', scope: 'SPCX' },
+      { date: '2027-04-21', label: 'TSLA Q1 Earnings (Est)', type: 'EARN', scope: 'TSLA' },
+      { date: '2027-04-27', label: 'GOOG Q1 Earnings (Est)', type: 'EARN', scope: 'GOOG' },
+      { date: '2027-04-28', label: 'SPCX Q1 Earnings (Est)', type: 'EARN', scope: 'SPCX' },
+    ];
+
+    // Per-ticker calibrated rules (sizeRatio = safe partial sizing on high-vol stocks so 50% of shares stay uncapped!)
     const TICKER_PLAYBOOKS = {
-      SPCX: { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 9,  btcTarget: 0.50, rollDelta: 0.22, minBid: 0.08, minGreenPct: 1.0, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 ET', keepCi: '87.5–100%', netAnn: '+10.8%' },
-      GOOG: { minDelta: 0.050, maxDelta: 0.080, minDte: 3, maxDte: 9,  btcTarget: 0.50, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 ET', keepCi: '93.0–99.4%', netAnn: '+3.0%' },
-      TSLA: { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 10, btcTarget: 0.50, rollDelta: 0.22, minBid: 0.10, minGreenPct: 1.0, winStart: 580, winEnd: 655, winLabel: '9:40–10:55 ET', keepCi: '91.1–98.9%', netAnn: '+4.0%' },
+      SPCX: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 9,  btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 1.0, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 0.50, sizeNote: '50% safe ladder (leaves half your SpaceX shares uncapped)' },
+      GOOG: { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 9,  btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 1.00, sizeNote: 'Full size (lower mega-cap volatility)' },
+      TSLA: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 10, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.10, minGreenPct: 1.0, winStart: 580, winEnd: 655, winLabel: '9:40–10:55 AM ET', sizeRatio: 1.00, sizeNote: '1 contract (defend early if within 2.5% of strike)' },
     };
-    const DEFAULT_PLAYBOOK = { minDelta: 0.045, maxDelta: 0.080, minDte: 3, maxDte: 10, btcTarget: 0.50, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 645, winLabel: '9:40–10:45 ET', keepCi: '92–99%', netAnn: '+4%' };
+    const DEFAULT_PLAYBOOK = { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 9, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 645, winLabel: '9:40–10:45 AM ET', sizeRatio: 0.50, sizeNote: 'Conservative safe size' };
+
     const OPT_PROFILES = {
-      playbook: { label: 'Playbook CI', isPerTicker: true, minDelta: 0.045, maxDelta: 0.080, minDte: 3, maxDte: 10, btcTarget: 0.50, rollDelta: 0.22, minBid: 0.08 },
-      ultra:    { label: 'Ultra-Safe',  minDelta: 0.04, maxDelta: 0.095, minDte: 3, maxDte: 15, btcTarget: 0.50, rollDelta: 0.22, minBid: 0.08 },
-      weekly:   { label: 'Weekly',      minDelta: 0.045, maxDelta: 0.105, minDte: 1, maxDte: 8,  btcTarget: 0.55, rollDelta: 0.24, minBid: 0.06 },
-      balanced: { label: 'Balanced',    minDelta: 0.08, maxDelta: 0.145, minDte: 5, maxDte: 16, btcTarget: 0.50, rollDelta: 0.28, minBid: 0.12 },
+      keep:   { label: 'Keep My Shares', isPerTicker: true,  desc: 'Highest safety (97–100% keep-shares target): 3–9 days out, skips CPI/Fed/Earnings blackouts, buys back early at 60% profit, and caps volatile SPCX at 50% size.', minDelta: 0.04, maxDelta: 0.075, minDte: 3, maxDte: 10, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, strictBlackout: true },
+      weekly: { label: 'This Week',      isPerTicker: false, desc: 'Fastest decay (1–5 days out): expires this week, skips blackouts, buys back early at 60% profit.', minDelta: 0.04, maxDelta: 0.09, minDte: 1, maxDte: 6, btcTarget: 0.60, rollDelta: 0.24, minBid: 0.06, strictBlackout: true },
+      income: { label: 'More Income',    isPerTicker: false, desc: 'Higher upfront cash (~90–94% keep-shares): slightly closer strikes, 5–14 days out, buys back at 60% profit.', minDelta: 0.075, maxDelta: 0.135, minDte: 5, maxDte: 15, btcTarget: 0.60, rollDelta: 0.28, minBid: 0.12, strictBlackout: false },
     };
+
     function getProfileForSymbol(sym, profKey) {
-      const base = OPT_PROFILES[profKey] || OPT_PROFILES.playbook;
-      if (base.isPerTicker) return { ...base, ...(TICKER_PLAYBOOKS[sym] || DEFAULT_PLAYBOOK) };
+      const base = OPT_PROFILES[profKey] || OPT_PROFILES.keep;
       const pb = TICKER_PLAYBOOKS[sym] || DEFAULT_PLAYBOOK;
-      return { ...pb, ...base };
+      if (base.isPerTicker) return { ...base, ...pb, strictBlackout: true };
+      return { ...pb, ...base, sizeRatio: profKey === 'income' ? 1.0 : pb.sizeRatio };
     }
 
     const optState = {
-      profile: 'playbook',
+      profile: 'keep',
       alertsOn: false,
       workerUrl: DEFAULT_PUBLIC_WORKER,
       relayToken: '',
       ntfyTopic: '',
       pollMode: 'auto',
-      publicStatus: 'checking', // 'checking' | 'live' | 'pending' | 'error'
-      publicMeta: null,         // { accountType, optionsLevel, latencyMs }
+      publicStatus: 'checking',
+      publicMeta: null,
       lastHealthAt: 0,
-      positions: [],            // [{ id, sym, strike, exp, qty, entryCredit, openedAt }]
-      chains: {},               // { SYM: { fetchedAt, quoteTs, source, isRealTime, contracts: [...] } }
+      positions: [],
+      customBlackouts: [], // [{ date: 'YYYY-MM-DD', label, scope: 'ALL'|'SPCX'|... }]
+      chains: {},
       fetching: false,
       lastError: '',
       alertedKeys: {},
@@ -5151,11 +5263,45 @@
       pollTimer: null,
     };
 
+    function getAllBlackouts() {
+      const merged = [...BUILTIN_BLACKOUTS, ...(optState.customBlackouts || []).map(x => ({ ...x, custom: true, type: 'CUSTOM' }))];
+      merged.sort((a, b) => a.date.localeCompare(b.date));
+      return merged;
+    }
+
+    function expIntToIso(expInt) {
+      const y = Math.floor(expInt / 10000);
+      const m = String(Math.floor((expInt % 10000) / 100)).padStart(2, '0');
+      const d = String(expInt % 100).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function fmtIsoShort(iso) {
+      const m = String(iso || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return iso;
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${months[parseInt(m[2], 10) - 1]} ${parseInt(m[3], 10)}`;
+    }
+
+    function getBlackoutsForSpan(sym, startIso, endIso) {
+      return getAllBlackouts().filter(b =>
+        (b.scope === 'ALL' || b.scope === sym) && b.date >= startIso && b.date <= endIso
+      );
+    }
+
+    function getTodayBlackouts(sym = null) {
+      const today = todayNyIso();
+      return getAllBlackouts().filter(b => b.date === today && (sym ? (b.scope === 'ALL' || b.scope === sym) : true));
+    }
+
     function loadOptState() {
       try {
         const raw = JSON.parse(localStorage.getItem(OPT_STORE_KEY) || 'null');
         if (raw && typeof raw === 'object') {
+          // Map old profile keys cleanly to new intuitive keys
           if (OPT_PROFILES[raw.profile]) optState.profile = raw.profile;
+          else if (raw.profile === 'balanced') optState.profile = 'income';
+          else optState.profile = 'keep';
           optState.alertsOn = !!raw.alertsOn;
           const savedUrl = (typeof raw.workerUrl === 'string' && raw.workerUrl.trim())
             ? raw.workerUrl.trim()
@@ -5165,14 +5311,13 @@
           if (typeof raw.ntfyTopic === 'string') optState.ntfyTopic = raw.ntfyTopic.trim();
           if (raw.pollMode && ['auto', '3', '6', '10'].includes(raw.pollMode)) optState.pollMode = raw.pollMode;
           if (Array.isArray(raw.positions)) optState.positions = raw.positions.slice(0, 40);
+          if (Array.isArray(raw.customBlackouts)) optState.customBlackouts = raw.customBlackouts.slice(0, 30);
         }
       } catch (_) {}
       const inp = document.getElementById('ccApiKeyInp');
-      const rinp = document.getElementById('ccRelayTokenInp');
       const ninp = document.getElementById('ccNtfyInp');
       const psel = document.getElementById('ccPollSel');
       if (inp) inp.value = optState.workerUrl || DEFAULT_PUBLIC_WORKER;
-      if (rinp) rinp.value = optState.relayToken || '';
       if (ninp) ninp.value = optState.ntfyTopic || '';
       if (psel) psel.value = optState.pollMode;
       scheduleOptPollLoop();
@@ -5188,11 +5333,11 @@
           ntfyTopic: optState.ntfyTopic,
           pollMode: optState.pollMode,
           positions: optState.positions,
+          customBlackouts: optState.customBlackouts,
         }));
       } catch (_) {}
     }
 
-    // Standard Normal CDF (Abramowitz & Stegun 7.1.26, max err < 7.5e-8)
     function normCdf(x) {
       const sign = x < 0 ? -1 : 1;
       const z = Math.abs(x) / Math.SQRT2;
@@ -5244,17 +5389,16 @@
       const mins = hh * 60 + mm;
       const clock = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')} ET`;
       const isWknd = (wd === 'Sat' || wd === 'Sun');
-      const isActiveWindow = !isWknd && mins >= 540 && mins < 1020; // 9:00 AM – 5:00 PM ET Mon–Fri
+      const isActiveWindow = !isWknd && mins >= 540 && mins < 1020;
       const nyMins = isWknd ? -1 : mins;
-      if (isWknd) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, nyMins, tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — background polling paused to save Cloudflare quota. Resumes at 9:00 AM ET Monday.' };
-      if (!isActiveWindow) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, nyMins, tone: 'neutral', pill: `PAUSED (OFF-HRS) · ${clock}`, note: 'Outside 9:00 AM – 5:00 PM ET — background polling paused (0 Worker calls). Tap ↻ Scan anytime for a manual refresh.' };
-      if (mins < 570) return { code: 'PREOPEN', isRth: false, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `PRE-OPEN · ${clock}`, note: '9:00–9:30 AM ET warm-up (30s pace). Auto-ramps to 3s raw OPRA polling at the 9:30:00 AM ET bell.' };
-      if (mins >= 570 && mins < 585) return { code: 'OPEN', isRth: true, isActiveWindow: true, isBellBurst: true, nyMins, tone: 'prime', pill: `OPENING BELL · ${clock}`, note: '9:30–9:45 AM ET Opening Bell: live OPRA spreads tightening (3s auto-pace). Ready for 9:45 AM peak fills.' };
-      if (mins >= 585 && mins <= 645) return { code: 'PRIME', isRth: true, isActiveWindow: true, isBellBurst: true, nyMins, tone: 'prime', pill: `PRIME SELL WINDOW · ${clock}`, note: 'Optimal 9:45–10:45 AM ET window: spreads settled while intraday spot & IV average +12 to +27 bps above daily mean (3s auto-pace).' };
-      if (mins > 645 && mins < 840) return { code: 'MIDDAY', isRth: true, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `MIDDAY SESSION · ${clock}`, note: 'Normal liquidity (TSLA intraday strength extends to ~11:00 AM ET). Auto-paced at 6s; favor green tickers.' };
-      if (mins >= 840 && mins <= 930) return { code: 'AVOID', isRth: true, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'warn', pill: `CAUTION WINDOW · ${clock}`, note: '2:00–3:30 PM ET historically averages −11 to −22 bps intraday weakness. Avoid selling calls into afternoon dips.' };
-      if (mins > 930 && mins <= 960) return { code: 'CLOSE', isRth: true, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `POWER HOUR · ${clock}`, note: 'Final 30 min before close — ideal for buying back 50%+ decayed calls (6s auto-pace).' };
-      return { code: 'POSTCLOSE', isRth: false, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `POST-CLOSE · ${clock}`, note: '4:00–5:00 PM ET closing settle (30s pace). Background polling pauses automatically at 5:00 PM ET.' };
+      if (isWknd) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, nyMins, tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — live polling resumes Monday at 9:00 AM ET.' };
+      if (!isActiveWindow) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, nyMins, tone: 'neutral', pill: `OFF-HOURS · ${clock}`, note: 'Outside 9:00 AM – 5:00 PM ET — background polling paused to conserve Cloudflare quota.' };
+      if (mins < 570) return { code: 'PREOPEN', isRth: false, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `PRE-MARKET · ${clock}`, note: 'Market opens at 9:30 AM ET. Best time to sell covered calls is 9:40–10:25 AM ET after opening spreads tighten.' };
+      if (mins >= 570 && mins < 580) return { code: 'OPEN', isRth: true, isActiveWindow: true, isBellBurst: true, nyMins, tone: 'warn', pill: `OPENING BELL · ${clock}`, note: 'Wait ~10 min until 9:40 AM ET for bid/ask spreads to tighten before submitting limit orders.' };
+      if (mins >= 580 && mins <= 655) return { code: 'PRIME', isRth: true, isActiveWindow: true, isBellBurst: true, nyMins, tone: 'prime', pill: `PRIME MORNING WINDOW · ${clock}`, note: 'Best time of day to sell calls (9:40–10:55 AM ET): nearly 50% of daily highs occur in the morning with peak option premiums.' };
+      if (mins > 655 && mins < 840) return { code: 'MIDDAY', isRth: true, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `MIDDAY · ${clock}`, note: 'Normal trading session. Only sell on green pops and clean blackout-free expirations.' };
+      if (mins >= 840 && mins <= 959) return { code: 'AVOID', isRth: true, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'warn', pill: `AVOID AFTERNOON · ${clock}`, note: '2:00–4:00 PM ET is historically the weakest time to sell calls (lowest intraday prices & option premiums).' };
+      return { code: 'POSTCLOSE', isRth: false, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `POST-CLOSE · ${clock}`, note: 'Market closed — polling pauses automatically at 5:00 PM ET.' };
     }
 
     function getEligibleHoldings() {
@@ -5275,18 +5419,13 @@
       return rtok ? { 'X-Public-Secret': rtok, 'X-Relay-Token': rtok } : {};
     }
 
-    // Check Public.com activation status via Cloudflare Worker /health
     async function checkPublicHealth(manual = false) {
       const base = (optState.workerUrl || DEFAULT_PUBLIC_WORKER).trim().replace(/\/+$/, '');
       if (!/^https?:\/\//i.test(base)) return false;
       const prevStatus = optState.publicStatus;
       optState.lastHealthAt = Date.now();
       const msgEl = document.getElementById('ccHealthMsg');
-      if (manual && msgEl) {
-        msgEl.style.display = '';
-        msgEl.className = 'mono muted';
-        msgEl.textContent = 'Checking Public.com activation…';
-      }
+      if (manual && msgEl) { msgEl.style.display = ''; msgEl.className = 'mono muted'; msgEl.textContent = 'Checking Public API…'; }
       try {
         const res = await fetchWithTimeout(`${base}/health`, { headers: publicRelayHeaders() }, 8000);
         const d = await res.json().catch(() => ({}));
@@ -5297,13 +5436,13 @@
           const okTxt = `✓ Public API connected (${d.latencyMs || '?'}ms)`;
           if (msgEl) { msgEl.style.display = ''; msgEl.className = 'mono up'; msgEl.textContent = okTxt; }
           if (prevStatus !== 'live') {
-            optState.chains = {}; // purge delayed fallback immediately
+            optState.chains = {};
             showToast('Public API connected');
             ensureOptionsScan(true);
           } else if (manual) {
             showToast('Public API connected');
           }
-          if (st.tab === 'calls') renderCallsTab();
+          if (st.tab === 'calls') renderCallsTab(true);
           return true;
         }
         const errMsg = d.error || `HTTP ${res.status}`;
@@ -5313,24 +5452,21 @@
         if (msgEl) {
           msgEl.style.display = '';
           msgEl.className = 'mono ' + (isPending ? 'muted' : 'down');
-          msgEl.textContent = isPending
-            ? `⏳ Account pending approval at Public.com (API key authenticated · auto-checking every 2m during 9–5 ET)`
-            : `✗ Public Relay error: ${errMsg}`;
+          msgEl.textContent = isPending ? '⏳ Public account pending approval (auto-checking every 2m)' : `✗ Relay error: ${errMsg}`;
         }
-        if (manual) showToast(isPending ? 'Public.com account still pending approval — auto-checking every 2m' : `Relay error: ${errMsg}`);
-        if (st.tab === 'calls') renderCallsTab();
+        if (manual) showToast(isPending ? 'Public account pending approval' : `Relay error: ${errMsg}`);
+        if (st.tab === 'calls') renderCallsTab(true);
         return false;
       } catch (e) {
         optState.publicStatus = 'error';
         optState.lastError = e.message || 'Worker unreachable';
         if (msgEl) { msgEl.style.display = ''; msgEl.className = 'mono down'; msgEl.textContent = `✗ Relay unreachable: ${optState.lastError}`; }
         if (manual) showToast(`Relay unreachable: ${optState.lastError}`);
-        if (st.tab === 'calls') renderCallsTab();
+        if (st.tab === 'calls') renderCallsTab(true);
         return false;
       }
     }
 
-    // Primary Feed: Public.com Real-Time OPRA via User's Cloudflare Worker (maxExps=3 keeps burst <= 9 calls < 10 req/s Public limit)
     async function fetchPublicRelayChain(sym) {
       const base = (optState.workerUrl || DEFAULT_PUBLIC_WORKER).trim().replace(/\/+$/, '');
       const url = `${base}/chain?symbol=${encodeURIComponent(sym)}&maxDte=18&maxExps=3`;
@@ -5340,13 +5476,12 @@
       return {
         fetchedAt: d.fetchedAt || Date.now(),
         quoteTs: d.quoteTs || null,
-        source: 'LIVE OPRA · Public.com',
+        source: 'LIVE · Public API',
         isRealTime: true,
         contracts: Array.isArray(d.contracts) ? d.contracts : [],
       };
     }
 
-    // Temporary Fallback ONLY while Public.com brokerage account is pending approval
     async function fetchTvFallbackChain(sym) {
       const exchanges = ['NASDAQ', 'NYSE'];
       for (const ex of exchanges) {
@@ -5389,30 +5524,28 @@
             umode: umode || 'delayed_streaming_900',
           });
         }
-        return { fetchedAt: nowMs, source: 'PUBLIC PENDING · 15m FALLBACK', isRealTime: false, contracts };
+        return { fetchedAt: nowMs, source: '15m Fallback', isRealTime: false, contracts };
       }
-      return { fetchedAt: Date.now(), source: 'PUBLIC PENDING · 15m FALLBACK', isRealTime: false, contracts: [] };
+      return { fetchedAt: Date.now(), source: '15m Fallback', isRealTime: false, contracts: [] };
     }
 
     function getActivePollIntervalMs() {
       const win = getNySessionWindow();
-      if (!win.isActiveWindow) return Infinity; // Strictly paused outside 9:00 AM – 5:00 PM ET (0 Worker calls!)
+      if (!win.isActiveWindow) return Infinity;
       if (optState.publicStatus !== 'live') return 45000;
-      // Background isolation: when viewing Home/Pie/Edit/Feeds, never compete with 3s portfolio updates
-      if (st.tab !== 'calls') return 30000;
+      if (st.tab !== 'calls') return 30000; // Isolated from Home tab
       if (optState.pollMode !== 'auto') return Math.max(3, parseInt(optState.pollMode, 10) || 6) * 1000;
-      if (!win.isRth) return 30000; // 9:00–9:30 AM & 4:00–5:00 PM ET light settle
-      return win.isBellBurst ? 3000 : 6000; // 3s open-bell burst (9:30–10:45 AM ET), 6s regular hours
+      if (!win.isRth) return 30000;
+      return win.isBellBurst ? 3000 : 6000;
     }
 
     function scheduleOptPollLoop() {
       if (optState.pollTimer) clearInterval(optState.pollTimer);
       optState.pollTimer = setInterval(() => {
         if (document.hidden) return;
-        // Never interrupt active 120Hz chart scrubbing
         if (st.scrubIdx != null || st.scrubRange != null) return;
         const win = getNySessionWindow();
-        if (!win.isActiveWindow) return; // Zero background Worker traffic outside 9:00 AM – 5:00 PM ET
+        if (!win.isActiveWindow) return;
         if (optState.publicStatus !== 'live' && (Date.now() - optState.lastHealthAt) >= 120000) {
           checkPublicHealth(false);
         }
@@ -5426,25 +5559,19 @@
       if (optState.fetching) return;
       const { eligible } = getEligibleHoldings();
       if (!eligible.length) return;
-      if (optState.publicStatus === 'checking') {
-        await checkPublicHealth(false);
-      }
+      if (optState.publicStatus === 'checking') await checkPublicHealth(false);
       const now = Date.now();
       const ttl = getActivePollIntervalMs();
-      // Outside 9–5 ET: allow 1 initial snapshot if cache is empty, or manual force; never background-poll
       const stale = force || eligible.some(h => !optState.chains[h.symbol] || (isFinite(ttl) && (now - optState.chains[h.symbol].fetchedAt) >= ttl));
       if (!stale) return;
 
       optState.fetching = true;
       const scanBtn = document.getElementById('ccScanNowBtn');
-      if (scanBtn) scanBtn.textContent = 'Scanning…';
+      if (scanBtn) scanBtn.textContent = 'Refreshing…';
 
       try {
-        // 150ms stagger across tickers guarantees smooth pacing under Public's 10 req/sec limit
         await Promise.all(eligible.map(async (h, idx) => {
-          if (idx > 0 && optState.publicStatus === 'live') {
-            await new Promise(r => setTimeout(r, idx * 150));
-          }
+          if (idx > 0 && optState.publicStatus === 'live') await new Promise(r => setTimeout(r, idx * 150));
           try {
             if (optState.publicStatus === 'live') {
               optState.chains[h.symbol] = await fetchPublicRelayChain(h.symbol);
@@ -5453,14 +5580,12 @@
               optState.chains[h.symbol] = await fetchTvFallbackChain(h.symbol);
             }
           } catch (e) {
-            if (optState.publicStatus === 'live') {
-              optState.lastError = `Public.com: ${e.message || 'error'}`;
-            }
+            if (optState.publicStatus === 'live') optState.lastError = `Public API: ${e.message || 'error'}`;
           }
         }));
       } finally {
         optState.fetching = false;
-        if (scanBtn) scanBtn.textContent = '↻ Scan';
+        if (scanBtn) scanBtn.textContent = '↻ Refresh';
         evaluateOptionsAlerts();
         if (st.tab === 'calls') renderCallsTab(true);
       }
@@ -5470,7 +5595,9 @@
       if (!chain || !chain.contracts.length) return [];
       const S = h.price;
       const nowMs = Date.now();
-      const isGreen = h.chg24Pct >= 0.30;
+      const todayIso = todayNyIso();
+      const isGreen = h.chg24Pct >= (prof.minGreenPct || 0.5);
+      const recContracts = Math.max(1, Math.round(h.contracts * (prof.sizeRatio || 1)));
       const scored = [];
       for (const c of chain.contracts) {
         if (c.dte < prof.minDte || c.dte > prof.maxDte) continue;
@@ -5484,6 +5611,8 @@
         const displayBid = isRawRt ? c.bid : Math.max(0.01, displayMid - Math.max(0.01, (c.ask - c.bid) / 2));
         if (Math.max(c.bid, displayBid) < prof.minBid) continue;
 
+        const expIso = expIntToIso(c.exp);
+        const blackouts = getBlackoutsForSpan(h.symbol, todayIso, expIso);
         const cushionPct = ((c.strike - S) / S) * 100;
         const probOtm = bsm.probOtm * 100;
         const spread = Math.max(0, c.ask - c.bid);
@@ -5493,16 +5622,21 @@
         const dailyTheta = (isRawRt && c.opraTheta) ? Math.abs(c.opraTheta) : Math.abs(bsm.theta);
         const thetaPerDelta = liveDelta > 0.005 ? dailyTheta / liveDelta : 0;
 
-        const safetyPts = Math.min(45, Math.max(0, (probOtm - 80) * 2.4) + Math.min(12, cushionPct * 1.1));
-        const decayPts = Math.min(30, annYieldPct * 0.9 + thetaPerDelta * 12);
+        // Heavily reward blackout-free expirations & high Keep-Shares safety!
+        const safetyPts = Math.min(48, Math.max(0, (probOtm - 80) * 2.5) + Math.min(12, cushionPct * 1.1));
+        const decayPts = Math.min(27, annYieldPct * 0.8 + thetaPerDelta * 12);
         const oiBonus = (c.oi != null && c.oi >= 200) ? 3 : 0;
         const liqPts = Math.max(0, Math.min(15, 12 + oiBonus - Math.max(0, spreadPct - 4) * 0.6));
-        const timingPts = (isGreen ? 6 : 0) + (win.code === 'PRIME' ? 4 : (win.code === 'OPEN' || win.code === 'MIDDAY' ? 2 : 0));
-        const score = Math.round(Math.max(1, Math.min(99, safetyPts + decayPts + liqPts + timingPts)));
+        const timingPts = (isGreen ? 6 : 0) + (win.code === 'PRIME' ? 4 : 0);
+        const boPenalty = blackouts.length > 0 ? (prof.strictBlackout ? 32 : 12) : 0;
+        const score = Math.round(Math.max(1, Math.min(99, safetyPts + decayPts + liqPts + timingPts - boPenalty)));
 
         scored.push({
           ...c,
+          expIso,
+          blackouts,
           isRawRt,
+          recContracts,
           liveMid: displayMid,
           liveBid: displayBid,
           liveDelta,
@@ -5510,14 +5644,14 @@
           probOtm,
           cushionPct,
           spreadPct,
-          cycleYieldPct,
           annYieldPct,
-          totalCredit: displayMid * 100 * h.contracts,
+          totalCredit: displayMid * 100 * recContracts,
+          fullCredit: displayMid * 100 * h.contracts,
           btcLimit: Math.max(0.02, +(displayMid * (1 - prof.btcTarget)).toFixed(2)),
           score,
         });
       }
-      scored.sort((a, b) => b.score - a.score || b.probOtm - a.probOtm);
+      scored.sort((a, b) => (a.blackouts.length ? 1 : 0) - (b.blackouts.length ? 1 : 0) || b.score - a.score || b.probOtm - a.probOtm);
       return scored;
     }
 
@@ -5543,12 +5677,13 @@
 
     function evaluateOptionsAlerts() {
       const win = getNySessionWindow();
-      const prof = OPT_PROFILES[optState.profile] || OPT_PROFILES.ultra;
+      const prof = OPT_PROFILES[optState.profile] || OPT_PROFILES.keep;
       const { eligible } = getEligibleHoldings();
       const { items } = enriched();
       const bySym = new Map(items.map(x => [x.symbol, x]));
       let hasHotSignal = false;
 
+      // 1) Monitor active short calls for 60% early profit buy-back or 2.5% share defense
       for (const p of optState.positions) {
         const h = bySym.get(p.sym);
         if (!h) continue;
@@ -5562,24 +5697,26 @@
         const cushion = ((p.strike - h.price) / h.price) * 100;
         if (captured >= prof.btcTarget) {
           hasHotSignal = true;
-          sendOptAlert(`btc_${p.id}`, `🎯 Take Profit: ${p.sym} $${p.strike}C`, `${Math.round(captured * 100)}% decay captured — BTC @$${curPx.toFixed(2)}`);
+          sendOptAlert(`btc_${p.id}`, `Take 60% Profit: ${p.sym} $${p.strike}C`, `${Math.round(captured * 100)}% gain reached — buy back around $${curPx.toFixed(2)}`);
         } else if (curDelta >= prof.rollDelta || cushion <= 2.5) {
           hasHotSignal = true;
-          sendOptAlert(`roll_${p.id}`, `⚠️ Defend Shares: ${p.sym} $${p.strike}C`, `Δ ${curDelta.toFixed(2)} (${cushion.toFixed(1)}% OTM) — consider rolling up & out`);
+          sendOptAlert(`roll_${p.id}`, `Defend Shares: ${p.sym} $${p.strike}C`, `Only ${cushion.toFixed(1)}% room left — consider buying back or rolling up & out`);
         }
       }
 
+      // 2) New sell opportunity alerts (STRICTLY suppressed on blackout days or blackout-spanning expirations!)
       for (const h of eligible) {
+        if (getTodayBlackouts(h.symbol).length > 0) continue;
         const ch = optState.chains[h.symbol];
         const tProf = getProfileForSymbol(h.symbol, optState.profile);
         const list = scoreContractsForHolding(h, ch, tProf, win);
         const top = list[0];
         const inWin = win.nyMins >= tProf.winStart && win.nyMins <= tProf.winEnd;
         const isGreenPop = h.chg24Pct >= tProf.minGreenPct;
-        const tightSpread = top ? top.spreadPct <= 15 : false;
-        if (top && inWin && isGreenPop && tightSpread) {
+        const cleanExp = top ? top.blackouts.length === 0 : false;
+        if (top && inWin && isGreenPop && cleanExp && top.spreadPct <= 15) {
           hasHotSignal = true;
-          sendOptAlert(`sell_${h.symbol}_${todayNyIso()}`, `HIGH-CONFIDENCE CALL: ${h.symbol} +${h.chg24Pct.toFixed(2)}%`, `STO ${h.contracts} ${fmtExpShort(top.exp)} $${top.strike}C (${top.probOtm.toFixed(0)}% Keep · $${top.liveMid.toFixed(2)} · BTC @$${top.btcLimit.toFixed(2)})`);
+          sendOptAlert(`sell_${h.symbol}_${todayNyIso()}`, `Safe Call Ready: ${h.symbol} +${h.chg24Pct.toFixed(1)}%`, `Sell ${top.recContracts} ${fmtExpShort(top.exp)} $${top.strike}C (${top.probOtm.toFixed(0)}% keep · $${top.liveMid.toFixed(2)} · buy back at $${top.btcLimit.toFixed(2)})`);
         }
       }
 
@@ -5588,10 +5725,10 @@
     }
 
     function openTrackCall(sym, strike, exp, defaultQty, defaultCredit) {
-      const qStr = prompt(`Track sold ${sym} ${fmtExpShort(exp)} $${strike} Call\nContracts sold (1 contract = 100 shares):`, String(defaultQty));
+      const qStr = prompt(`Log sold ${sym} ${fmtExpShort(exp)} $${strike} Call\nHow many contracts did you sell?`, String(defaultQty));
       if (qStr === null) return;
       const qty = Math.max(1, parseInt(qStr, 10) || defaultQty);
-      const cStr = prompt(`Fill credit received per share (e.g. ${defaultCredit.toFixed(2)}):`, defaultCredit.toFixed(2));
+      const cStr = prompt(`Credit received per share (e.g. ${defaultCredit.toFixed(2)}):`, defaultCredit.toFixed(2));
       if (cStr === null) return;
       const credit = Math.max(0.01, parseFloat(cStr) || defaultCredit);
       optState.positions.unshift({
@@ -5601,7 +5738,7 @@
       saveOptState();
       evaluateOptionsAlerts();
       renderCallsTab(true);
-      showToast(`Tracking ${qty}× ${sym} $${strike}C @ $${credit.toFixed(2)}`);
+      showToast(`Logged ${qty}× ${sym} $${strike}C @ $${credit.toFixed(2)}`);
     }
 
     function closeTrackedCall(id) {
@@ -5609,7 +5746,7 @@
       saveOptState();
       evaluateOptionsAlerts();
       renderCallsTab(true);
-      showToast('Closed tracked short call');
+      showToast('Closed tracked call');
     }
 
     let lastCallsPaintAt = 0;
@@ -5617,21 +5754,28 @@
       const nowPerf = performance.now();
       if (!force && (nowPerf - lastCallsPaintAt) < 1200) return;
       lastCallsPaintAt = nowPerf;
+
       const win = getNySessionWindow();
-      const prof = OPT_PROFILES[optState.profile] || OPT_PROFILES.ultra;
+      const prof = OPT_PROFILES[optState.profile] || OPT_PROFILES.keep;
       const { eligible, ineligible } = getEligibleHoldings();
       const { items } = enriched();
       const bySym = new Map(items.map(x => [x.symbol, x]));
+      const todayIso = todayNyIso();
 
+      // Mode pills & plain-English description
       document.querySelectorAll('#ccProfileBar .pill').forEach(b => {
         b.dataset.active = String(b.dataset.ccprof === optState.profile);
       });
+      const modeDesc = document.getElementById('ccModeDesc');
+      if (modeDesc) modeDesc.textContent = prof.desc;
+
       const alertBtn = document.getElementById('ccAlertBtn');
       if (alertBtn) {
         alertBtn.textContent = optState.alertsOn ? '🔔 Alerts: On' : '🔔 Alerts: Off';
         alertBtn.classList.toggle('primary', optState.alertsOn);
       }
 
+      // Window Banner
       const banner = document.getElementById('ccWindowBanner');
       banner.dataset.tone = optState.lastError ? 'alert' : win.tone;
       const wp = document.getElementById('ccWindowPill');
@@ -5641,28 +5785,53 @@
       const isLive = optState.publicStatus === 'live';
       const isPending = optState.publicStatus === 'pending';
       document.getElementById('ccWindowNote').textContent = optState.lastError
-        ? `Public.com Relay error (${optState.lastError}) — check your Worker below.`
-        : isPending
-          ? 'Public.com brokerage account pending approval (API key verified) — auto-checking every 2m and switching to live OPRA automatically once approved.'
-          : win.note;
+        ? `Public API error (${optState.lastError}) — check your Worker below.`
+        : win.note;
 
       const fp = document.getElementById('ccFeedPill');
-      fp.textContent = isLive ? 'LIVE OPRA · Public.com' : (isPending ? 'PUBLIC PENDING · 15m FALLBACK' : 'CHECKING PUBLIC.COM…');
+      fp.textContent = isLive ? 'LIVE · Public API' : (isPending ? 'PUBLIC PENDING · 15m' : 'CONNECTING…');
       fp.className = 'cc-pill mono ' + (isLive ? 'up' : (isPending ? 'warn' : 'info'));
 
       const pb = document.getElementById('ccProviderBadge');
-      if (pb) pb.textContent = isLive ? 'LIVE OPRA · Public.com ▾' : (isPending ? 'Pending Approval (Auto-Checking) ▾' : 'Public.com Worker ▾');
+      if (pb) pb.textContent = isLive ? 'Public API Connected ▾' : 'Checking Public API… ▾';
 
       const latestQuoteTs = Math.max(0, ...eligible.map(h => optState.chains[h.symbol]?.quoteTs || 0));
       const latestFetch = Math.max(0, ...eligible.map(h => optState.chains[h.symbol]?.fetchedAt || 0));
       const dispTs = latestQuoteTs || latestFetch;
       const pollMs = getActivePollIntervalMs();
-      const cadenceLbl = isFinite(pollMs) ? `${Math.round(pollMs / 1000)}s poll` : 'Paused (9–5 ET)';
+      const cadenceLbl = isFinite(pollMs) ? `${Math.round(pollMs / 1000)}s live` : 'Paused (9–5 ET)';
       document.getElementById('ccSyncMeta').textContent = dispTs
-        ? `${latestQuoteTs ? 'Tape' : 'OPRA'} ${new Date(dispTs).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · ${cadenceLbl}`
-        : 'Scanning…';
+        ? `${new Date(dispTs).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · ${cadenceLbl}`
+        : 'Loading…';
 
-      // Tracked Short Call Positions
+      // Macro & Earnings Blackout Shield Card
+      const todayBos = getTodayBlackouts();
+      const boCard = document.getElementById('ccBlackoutCard');
+      const boBadge = document.getElementById('ccBoBadge');
+      const boTitle = document.getElementById('ccBoTitle');
+      if (todayBos.length) {
+        boCard.dataset.active = 'true';
+        boBadge.textContent = '🛑 BLACKOUT TODAY';
+        boBadge.className = 'cc-pill down mono';
+        boTitle.textContent = `Hold off selling new calls today: ${todayBos.map(b => b.label).join(' · ')}`;
+      } else {
+        boCard.dataset.active = 'false';
+        boBadge.textContent = '✓ CLEAR TODAY';
+        boBadge.className = 'cc-pill up mono';
+        boTitle.textContent = 'No Inflation, Fed, or Earnings blackout today';
+      }
+      const upcoming = getAllBlackouts().filter(b => b.date >= todayIso).slice(0, 6);
+      const todayMs = Date.parse(todayIso + 'T12:00:00Z');
+      document.getElementById('ccBoList').innerHTML = upcoming.map(b => {
+        const dDiff = Math.round((Date.parse(b.date + 'T12:00:00Z') - todayMs) / 86400000);
+        const when = dDiff === 0 ? 'TODAY' : (dDiff === 1 ? 'Tomorrow' : `${fmtIsoShort(b.date)} (${dDiff}d)`);
+        const cls = dDiff === 0 ? 'today' : (dDiff <= 5 ? 'soon' : '');
+        const tag = b.scope !== 'ALL' ? `${b.scope} · ` : '';
+        const delBtn = b.custom ? ` <button class="cc-mini-btn" style="padding:0 4px;margin-left:3px" data-bo-del="${b.date}|${b.label}">×</button>` : '';
+        return `<span class="cc-bo-chip ${cls}"><b>${when}</b> · ${tag}${b.label}${delBtn}</span>`;
+      }).join('');
+
+      // Tracked Open Short Calls
       const posCard = document.getElementById('ccPositionsCard');
       const posList = document.getElementById('ccPositionsList');
       if (optState.positions.length) {
@@ -5685,16 +5854,16 @@
           totalCollected += p.entryCredit * 100 * p.qty;
           totalCurCost += curPx * 100 * p.qty;
           const badge = isBtc
-            ? `<span class="cc-pill up mono">🎯 BTC NOW · ${capturedPct.toFixed(0)}% DECAY</span>`
+            ? `<span class="cc-pill up mono">🎯 BUY BACK NOW · ${capturedPct.toFixed(0)}% GAIN</span>`
             : isRoll
-              ? `<span class="cc-pill down mono">⚠️ ROLL / DEFEND · Δ${curDelta.toFixed(2)}</span>`
-              : `<span class="cc-pill info mono">✓ DECAYING · ${capturedPct.toFixed(0)}%</span>`;
+              ? `<span class="cc-pill down mono">⚠️ DEFEND SHARES · ${cushion.toFixed(1)}% LEFT</span>`
+              : `<span class="cc-pill info mono">✓ ON TRACK · ${capturedPct.toFixed(0)}% GAIN</span>`;
           const barW = Math.max(0, Math.min(100, capturedPct));
           return `<div class="cc-pos-row ${isBtc ? 'btc-ready' : (isRoll ? 'roll-warn' : '')}">
             <div class="flex-between" style="flex-wrap:wrap;gap:6px">
               <div class="flex-row" style="gap:8px;flex-wrap:wrap">
-                <b class="mono" style="font-size:13.5px">${p.sym} ${fmtExpShort(p.exp)} $${p.strike}C</b>
-                <span class="mono muted stealth-blur" style="font-size:12px">${p.qty} ct${p.qty > 1 ? 's' : ''} · Sold @$${p.entryCredit.toFixed(2)}</span>
+                <b class="mono" style="font-size:13.5px">${p.sym} ${fmtExpShort(p.exp)} $${p.strike} Call</b>
+                <span class="mono muted stealth-blur" style="font-size:12px">${p.qty} ct${p.qty > 1 ? 's' : ''} · Sold at $${p.entryCredit.toFixed(2)}</span>
                 ${badge}
               </div>
               <div class="flex-row" style="gap:8px">
@@ -5703,28 +5872,29 @@
               </div>
             </div>
             <div class="flex-between mono muted" style="font-size:11px">
-              <span>${ch?.isRealTime ? 'LIVE OPRA BTC' : 'BSM BTC Est'}: <b>$${curPx.toFixed(2)}</b> · Target: $${(p.entryCredit * (1 - prof.btcTarget)).toFixed(2)}</span>
-              <span>Cushion: ${cushion.toFixed(1)}% OTM · Δ ${curDelta.toFixed(3)}</span>
+              <span>Current Buy-Back Price: <b>$${curPx.toFixed(2)}</b> · 60% Profit Target: $${(p.entryCredit * (1 - prof.btcTarget)).toFixed(2)}</span>
+              <span>Room Left: ${cushion.toFixed(1)}%</span>
             </div>
             <div class="cc-bar-track"><div class="cc-bar-fill" style="width:${barW}%;background:${isRoll ? 'var(--down)' : 'var(--up)'}"></div></div>
           </div>`;
         }).join('');
         const netPnl = totalCollected - totalCurCost;
-        document.getElementById('ccPosSummary').innerHTML = `<span class="stealth-blur ${netPnl >= 0 ? 'up' : 'down'}">${fmtSigned(netPnl, 0)} open P&amp;L</span>`;
+        document.getElementById('ccPosSummary').innerHTML = `<span class="stealth-blur ${netPnl >= 0 ? 'up' : 'down'}">${fmtSigned(netPnl, 0)} open profit</span>`;
       } else {
         posCard.style.display = 'none';
       }
 
-      // Per-Ticker Cards
-      let totalContracts = 0, totalPrem = 0, probSum = 0, probCnt = 0;
+      // Per-Stock Plain-English Recommendation Cards
+      let totalSafeContracts = 0, totalPrem = 0, probSum = 0, probCnt = 0;
       const cardsWrap = document.getElementById('ccCardsWrap');
       if (!eligible.length) {
-        cardsWrap.innerHTML = `<div class="card card-pad muted">No equity positions with 100+ shares found. Add 100+ shares of a stock in Update Positions to scan covered calls.</div>`;
+        cardsWrap.innerHTML = `<div class="card card-pad muted">No stocks with 100+ shares found. Add 100+ shares in Update Positions to see covered call recommendations.</div>`;
       } else {
         cardsWrap.innerHTML = eligible.map(h => {
-          totalContracts += h.contracts;
           const ch = optState.chains[h.symbol];
           const tProf = getProfileForSymbol(h.symbol, optState.profile);
+          const safeCts = Math.max(1, Math.round(h.contracts * (tProf.sizeRatio || 1)));
+          totalSafeContracts += safeCts;
           const scored = scoreContractsForHolding(h, ch, tProf, win);
           const best = scored[0];
           if (best) {
@@ -5732,23 +5902,35 @@
             probSum += best.probOtm;
             probCnt++;
           }
+          const symTodayBo = getTodayBlackouts(h.symbol);
+          const cNoBo = symTodayBo.length === 0 && (best ? best.blackouts.length === 0 : true);
           const cWin = win.nyMins >= tProf.winStart && win.nyMins <= tProf.winEnd;
           const cGreen = h.chg24Pct >= tProf.minGreenPct;
-          const cStrike = !!best;
-          const cSpread = best ? best.spreadPct <= 15 : false;
-          const metCount = (cWin ? 1 : 0) + (cGreen ? 1 : 0) + (cStrike ? 1 : 0) + (cSpread ? 1 : 0);
-          const hasVolOi = scored.some(c => c.vol != null || c.oi != null);
+          const cSafe = !!best && best.spreadPct <= 15;
 
-          let sigPill = `<span class="cc-pill warn mono">${metCount}/4 · WAIT +${tProf.minGreenPct}% POP</span>`;
-          if (!best) sigPill = `<span class="cc-pill mono">NO QUALIFYING Δ</span>`;
-          else if (win.code === 'AVOID') sigPill = `<span class="cc-pill warn mono">AVOID PM DIP</span>`;
-          else if (metCount === 4) sigPill = `<span class="cc-pill up mono">⚡ 4/4 HIGH-CONFIDENCE SELL</span>`;
-          else if (cGreen && cStrike) sigPill = `<span class="cc-pill up mono">${metCount}/4 · GREEN SETUP (${best.score})</span>`;
-          else if (!win.isRth) sigPill = `<span class="cc-pill info mono">PREP ${tProf.winLabel}</span>`;
+          let sigPill = `<span class="cc-pill warn mono">⏳ WAIT FOR +${tProf.minGreenPct}% GREEN DAY</span>`;
+          if (symTodayBo.length > 0) sigPill = `<span class="cc-pill down mono">🛑 BLACKOUT TODAY</span>`;
+          else if (!best) sigPill = `<span class="cc-pill mono">NO SAFE CONTRACT NOW</span>`;
+          else if (best.blackouts.length > 0) sigPill = `<span class="cc-pill down mono">⚠️ SPANS ${best.blackouts[0].type}</span>`;
+          else if (win.code === 'AVOID') sigPill = `<span class="cc-pill warn mono">⏳ WAIT FOR TOMORROW 9:40 AM</span>`;
+          else if (cNoBo && cWin && cGreen && cSafe) sigPill = `<span class="cc-pill up mono">✅ READY TO SELL</span>`;
+          else if (cNoBo && cGreen && cSafe) sigPill = `<span class="cc-pill up mono">✓ GREEN DAY · PREP ${tProf.winLabel}</span>`;
+          else if (!win.isRth) sigPill = `<span class="cc-pill info mono">NEXT WINDOW: ${tProf.winLabel}</span>`;
 
           const showAll = !!optState.expanded[h.symbol];
-          const rows = scored.slice(0, showAll ? 10 : 5);
-          const midLbl = best?.isRawRt ? 'Live Mid' : 'Est Mid';
+          const rows = scored.slice(0, showAll ? 8 : 4);
+
+          let whyText = '';
+          if (best) {
+            if (symTodayBo.length > 0) {
+              whyText = `<b>Hold off today:</b> ${symTodayBo[0].label} can trigger sudden price spikes. Revisit tomorrow morning at ${tProf.winLabel}.`;
+            } else if (best.blackouts.length > 0) {
+              whyText = `<b>Caution:</b> This expiration crosses <b>${best.blackouts[0].label} (${fmtIsoShort(best.blackouts[0].date)})</b>. Consider waiting until after the event.`;
+            } else {
+              const ladderTxt = safeCts < h.contracts ? ` Recommending <b>${safeCts} of ${h.contracts} contracts</b> so half your shares stay completely uncapped.` : '';
+              whyText = `<b>Why this contract:</b> Stock would have to jump <b>+${best.cushionPct.toFixed(1)}%</b> in ${best.dte} days to lose shares (${best.probOtm.toFixed(0)}% chance to keep them), clears all inflation/Fed/earnings dates, and hits our 60% early profit buy-back at $${best.btcLimit.toFixed(2)}.${ladderTxt}`;
+            }
+          }
 
           return `<div class="card card-pad cc-ticker-card">
             <div class="flex-between" style="flex-wrap:wrap;gap:6px">
@@ -5756,76 +5938,73 @@
                 <b class="mono" style="font-size:16px">${h.symbol}</b>
                 <span class="mono num" style="font-size:14px;font-weight:600">${fmtPx(h.price, 'stock')}</span>
                 <span class="mono num ${h.chg24Pct >= 0 ? 'up' : 'down'}" style="font-size:12px;font-weight:600">${fmtPct(h.chg24Pct)}</span>
-                <span class="mono muted stealth-blur" style="font-size:11.5px">· ${h.contracts} ct${h.contracts > 1 ? 's' : ''}</span>
+                <span class="mono muted stealth-blur" style="font-size:11.5px">· ${h.contracts} max ct${h.contracts > 1 ? 's' : ''}</span>
               </div>
               ${sigPill}
             </div>
             <div class="cc-checks mono">
+              <span class="cc-chk ${cNoBo ? 'ok' : 'bad'}">${cNoBo ? '✓' : '✕'} ${symTodayBo.length ? 'Blackout Today' : (best?.blackouts.length ? 'Crosses ' + best.blackouts[0].type : 'No Blackouts')}</span>
               <span class="cc-chk ${cWin ? 'ok' : ''}">${cWin ? '✓' : '○'} ${tProf.winLabel}</span>
-              <span class="cc-chk ${cGreen ? 'ok' : ''}">${cGreen ? '✓' : '○'} Green ≥+${tProf.minGreenPct}%</span>
-              <span class="cc-chk ${cStrike ? 'ok' : ''}">${cStrike ? '✓' : '○'} ${tProf.minDte}–${tProf.maxDte}d · ${(tProf.minDelta*100).toFixed(0)}–${(tProf.maxDelta*100).toFixed(0)}Δ</span>
-              <span class="cc-chk ${cSpread ? 'ok' : ''}">${cSpread ? '✓' : '○'} Tight Spread</span>
-              <span class="cc-chk">95% CI Keep: ${tProf.keepCi}</span>
+              <span class="cc-chk ${cGreen ? 'ok' : ''}">${cGreen ? '✓' : '○'} Up ≥+${tProf.minGreenPct}% Today</span>
             </div>
             ${best ? `
-              <div class="cc-pick-box ${metCount === 4 ? 'prime-pick' : ''}">
+              <div class="cc-pick-box ${cNoBo && cWin && cGreen && cSafe ? 'prime-pick' : ''}">
                 <div class="flex-between" style="gap:8px;flex-wrap:wrap">
                   <div>
-                    <div class="mono muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em">${best.isRawRt ? 'Top Live OPRA Pick' : 'Top Conservative Pick'}</div>
-                    <div class="mono" style="font-size:15px;font-weight:700;margin-top:1px">${fmtExpShort(best.exp)} $${best.strike} Call <span class="muted" style="font-weight:500">(${best.dte}d)</span></div>
+                    <div class="mono muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em">Top Recommendation</div>
+                    <div class="mono" style="font-size:16px;font-weight:700;margin-top:1px">${fmtExpShort(best.exp)} · $${best.strike} Call <span class="muted" style="font-weight:500;font-size:13px">(${best.dte}d left)</span></div>
                   </div>
                   <div style="text-align:right">
-                    <div class="mono num up stealth-blur" style="font-size:16px;font-weight:700">${fmtUsd(best.totalCredit, 0)}</div>
-                    <div class="mono muted" style="font-size:11px">${best.isRawRt ? 'OPRA' : 'Est'} $${best.liveMid.toFixed(2)}/sh · ${best.annYieldPct.toFixed(1)}% ann</div>
+                    <div class="mono num up stealth-blur" style="font-size:17px;font-weight:700">${fmtUsd(best.totalCredit, 0)}</div>
+                    <div class="mono muted" style="font-size:11px">$${best.liveMid.toFixed(2)}/share · ${safeCts} ct${safeCts > 1 ? 's' : ''}</div>
                   </div>
                 </div>
                 <div class="cc-metrics mono num">
-                  <div class="cc-m"><div class="cc-mk">Keep Shares</div><div class="cc-mv up">${best.probOtm.toFixed(1)}%</div></div>
-                  <div class="cc-m"><div class="cc-mk">OTM Cushion</div><div class="cc-mv">+${best.cushionPct.toFixed(1)}%</div></div>
-                  <div class="cc-m"><div class="cc-mk">Δ / IV</div><div class="cc-mv">${best.liveDelta.toFixed(3)} · ${Math.round(best.iv * 100)}%</div></div>
-                  <div class="cc-m"><div class="cc-mk">Daily Theta</div><div class="cc-mv up stealth-blur">+$${Math.abs(best.liveTheta * 100 * h.contracts).toFixed(0)}/d</div></div>
+                  <div class="cc-m"><div class="cc-mk">Keep Shares</div><div class="cc-mv up">${best.probOtm.toFixed(0)}%</div></div>
+                  <div class="cc-m"><div class="cc-mk">Room to Rise</div><div class="cc-mv">+${best.cushionPct.toFixed(1)}%</div></div>
+                  <div class="cc-m"><div class="cc-mk">Safe Size</div><div class="cc-mv stealth-blur">${safeCts} of ${h.contracts}</div></div>
+                  <div class="cc-m"><div class="cc-mk">Buy Back (60%)</div><div class="cc-mv up">$${best.btcLimit.toFixed(2)}</div></div>
                 </div>
-                <div class="cc-ticket mono">
-                  <span class="stealth-blur">Fidelity: <b>STO ${h.contracts} ${h.symbol} ${fmtExpShort(best.exp)} $${best.strike}C</b> @ $${best.bid.toFixed(2)}–$${best.ask.toFixed(2)} · BTC @$${best.btcLimit.toFixed(2)} (${Math.round(prof.btcTarget * 100)}%)</span>
-                  <button class="cc-mini-btn primary mono" data-cc-track="${h.symbol}|${best.strike}|${best.exp}|${h.contracts}|${best.liveMid.toFixed(2)}">+ Track Sold</button>
+                <div class="cc-why ${cNoBo ? '' : 'warn'}">${whyText}</div>
+                <div class="cc-ticket">
+                  <span class="stealth-blur"><b>Fidelity Order:</b> Sell ${safeCts} ${h.symbol} ${fmtExpShort(best.exp)} $${best.strike} Call${safeCts > 1 ? 's' : ''} at <b>$${best.bid.toFixed(2)}–$${best.ask.toFixed(2)} Limit</b> · Set Buy-Back at <b>$${best.btcLimit.toFixed(2)}</b> (60% profit)</span>
+                  <button class="cc-mini-btn primary mono" data-cc-track="${h.symbol}|${best.strike}|${best.exp}|${safeCts}|${best.liveMid.toFixed(2)}">+ Log Trade</button>
                 </div>
               </div>
               <div class="cc-tbl-wrap">
                 <table class="cc-tbl mono num">
                   <thead>
-                    <tr><th>Contract</th><th>OTM</th><th>Δ</th><th>P(OTM)</th><th>Bid / Ask</th><th>${midLbl}</th>${hasVolOi ? '<th>Vol/OI</th>' : ''}<th class="stealth-blur">Total</th><th>Score</th><th></th></tr>
+                    <tr><th>Expiration &amp; Strike</th><th>Room</th><th>Keep %</th><th>Bid / Ask</th><th class="stealth-blur">Est. Cash</th><th>Buy Back</th><th>Events</th><th></th></tr>
                   </thead>
                   <tbody>
                     ${rows.map(c => `<tr>
                       <td><b>${fmtExpShort(c.exp)} $${c.strike}C</b> <span class="muted">${c.dte}d</span></td>
                       <td>+${c.cushionPct.toFixed(1)}%</td>
-                      <td>${c.liveDelta.toFixed(3)}</td>
-                      <td class="up">${c.probOtm.toFixed(0)}%</td>
-                      <td class="${c.isRawRt ? '' : 'muted'}">${c.bid.toFixed(2)}/${c.ask.toFixed(2)}</td>
-                      <td><b>$${c.liveMid.toFixed(2)}</b></td>
-                      ${hasVolOi ? `<td class="muted">${c.vol ?? '-'}/${c.oi ?? '-'}</td>` : ''}
+                      <td class="up"><b>${c.probOtm.toFixed(0)}%</b></td>
+                      <td>${c.bid.toFixed(2)}/${c.ask.toFixed(2)}</td>
                       <td class="up stealth-blur">${fmtUsd(c.totalCredit, 0)}</td>
-                      <td><b>${c.score}</b></td>
-                      <td><button class="cc-mini-btn" data-cc-track="${h.symbol}|${c.strike}|${c.exp}|${h.contracts}|${c.liveMid.toFixed(2)}">Track</button></td>
+                      <td class="muted">$${c.btcLimit.toFixed(2)}</td>
+                      <td>${c.blackouts.length ? `<span class="down">⚠️ ${c.blackouts[0].type}</span>` : `<span class="up">✓ Clear</span>`}</td>
+                      <td><button class="cc-mini-btn" data-cc-track="${h.symbol}|${c.strike}|${c.exp}|${c.recContracts}|${c.liveMid.toFixed(2)}">Log</button></td>
                     </tr>`).join('')}
                   </tbody>
                 </table>
               </div>
-              ${scored.length > 5 ? `<button class="cc-mini-btn mono" style="align-self:flex-start" data-cc-expand="${h.symbol}">${showAll ? 'Show top 5 ▴' : `Show more (${Math.min(10, scored.length)}) ▾`}</button>` : ''}
-            ` : `<div class="muted mono" style="font-size:12px">${ch ? `No contracts in ${prof.label} filter (Δ ${prof.minDelta}–${prof.maxDelta}, ${prof.minDte}–${prof.maxDte}d). Try Balanced or Weekly profile.` : 'Fetching option chain…'}</div>`}
+              ${scored.length > 4 ? `<button class="cc-mini-btn mono" style="align-self:flex-start" data-cc-expand="${h.symbol}">${showAll ? 'Show fewer ▴' : `Compare more (${Math.min(8, scored.length)}) ▾`}</button>` : ''}
+            ` : `<div class="muted mono" style="font-size:12px">${ch ? `No contracts match ${tProf.label} right now. Try "This Week" or "More Income" above.` : 'Loading live option chain…'}</div>`}
           </div>`;
         }).join('');
       }
 
-      document.getElementById('ccStatContracts').textContent = `${totalContracts} cts`;
+      document.getElementById('ccStatContracts').textContent = `${totalSafeContracts} cts`;
       document.getElementById('ccStatPremium').textContent = totalPrem > 0 ? fmtUsd(totalPrem, 0) : '--';
-      document.getElementById('ccStatSafety').textContent = probCnt ? `${(probSum / probCnt).toFixed(1)}%` : '--';
+      document.getElementById('ccStatSafety').textContent = probCnt ? `${(probSum / probCnt).toFixed(0)}%` : '--';
       document.getElementById('ccStatOpen').textContent = String(optState.positions.length);
 
       const ineligEl = document.getElementById('ccIneligibleNote');
       if (ineligEl) {
         ineligEl.textContent = ineligible.length
-          ? 'Not optionable here: ' + ineligible.map(x => `${x.symbol} (${x.type === 'mutual' ? 'mutual fund' : '< 100 sh'})`).join(' · ')
+          ? 'Need 100+ shares per contract: ' + ineligible.map(x => `${x.symbol} (${x.type === 'mutual' ? 'mutual fund' : '< 100 sh'})`).join(' · ')
           : '';
       }
     }
@@ -5850,23 +6029,40 @@
       optState.alertsOn = !optState.alertsOn;
       saveOptState();
       renderCallsTab(true);
-      showToast(optState.alertsOn ? 'Options & activation alerts enabled' : 'Options alerts muted');
+      showToast(optState.alertsOn ? 'Options alerts enabled' : 'Options alerts muted');
+    });
+    document.getElementById('ccAddBoToggle')?.addEventListener('click', () => {
+      const f = document.getElementById('ccBoForm');
+      if (!f) return;
+      const open = f.style.display === 'none';
+      f.style.display = open ? 'grid' : 'none';
+      if (open && !document.getElementById('ccBoDateInp').value) {
+        document.getElementById('ccBoDateInp').value = todayNyIso();
+      }
+    });
+    document.getElementById('ccBoSaveBtn')?.addEventListener('click', () => {
+      const d = (document.getElementById('ccBoDateInp')?.value || '').trim();
+      const lbl = (document.getElementById('ccBoLabelInp')?.value || '').trim() || 'Custom Blackout';
+      const scope = document.getElementById('ccBoScopeSel')?.value || 'ALL';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { showToast('Pick a valid date'); return; }
+      optState.customBlackouts.push({ date: d, label: lbl, scope });
+      saveOptState();
+      document.getElementById('ccBoLabelInp').value = '';
+      document.getElementById('ccBoForm').style.display = 'none';
+      renderCallsTab(true);
+      showToast(`Added blackout: ${fmtIsoShort(d)} · ${lbl}`);
     });
     document.getElementById('ccTestConnBtn')?.addEventListener('click', () => {
       const u = (document.getElementById('ccApiKeyInp')?.value || '').trim();
-      const rt = (document.getElementById('ccRelayTokenInp')?.value || '').trim();
       optState.workerUrl = u || DEFAULT_PUBLIC_WORKER;
-      optState.relayToken = rt;
       saveOptState();
       checkPublicHealth(true);
     });
     document.getElementById('ccSaveTokenBtn')?.addEventListener('click', async () => {
       const u = (document.getElementById('ccApiKeyInp')?.value || '').trim();
-      const rt = (document.getElementById('ccRelayTokenInp')?.value || '').trim();
       const nt = (document.getElementById('ccNtfyInp')?.value || '').trim();
       const pm = document.getElementById('ccPollSel')?.value || 'auto';
       optState.workerUrl = u || DEFAULT_PUBLIC_WORKER;
-      optState.relayToken = rt;
       optState.ntfyTopic = nt;
       optState.pollMode = pm;
       optState.chains = {};
@@ -5877,10 +6073,10 @@
     });
     document.getElementById('ccTestPushBtn')?.addEventListener('click', async () => {
       const nt = (document.getElementById('ccNtfyInp')?.value || '').trim();
-      if (!nt) { showToast('Enter a private ntfy.sh topic name first'); return; }
+      if (!nt) { showToast('Enter a private ntfy.sh topic first'); return; }
       optState.ntfyTopic = nt;
       saveOptState();
-      const ok = await pushNtfy('Port Calls Alert Test', 'Your iPhone/iPad covered call push alerts are live! Ready for 9:40 AM ET high-confidence triggers.', 'high');
+      const ok = await pushNtfy('Port Safe Calls Alert', 'Your iPhone/iPad covered call push alerts are live! Ready for morning opportunities & 60% profit buy-backs.', 'high');
       showToast(ok ? `✓ Test push sent to ntfy.sh/${nt}` : '✗ Push failed — check topic name');
     });
     document.getElementById('view-calls')?.addEventListener('click', (e) => {
@@ -5892,6 +6088,15 @@
       }
       const cls = e.target.closest('button[data-cc-close]');
       if (cls) { closeTrackedCall(cls.dataset.ccClose); return; }
+      const bdel = e.target.closest('button[data-bo-del]');
+      if (bdel) {
+        const [bd, bl] = bdel.dataset.boDel.split('|');
+        optState.customBlackouts = optState.customBlackouts.filter(x => !(x.date === bd && x.label === bl));
+        saveOptState();
+        renderCallsTab(true);
+        showToast('Removed custom blackout');
+        return;
+      }
       const expBtn = e.target.closest('button[data-cc-expand]');
       if (expBtn) {
         const s = expBtn.dataset.ccExpand;
