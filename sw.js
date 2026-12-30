@@ -1,4 +1,4 @@
-const CACHE_NAME = 'portfolio-v30';
+const CACHE_NAME = 'portfolio-v31';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,10 +7,21 @@ const SHELL_ASSETS = [
   './icon-512.png',
 ];
 
+function extractPortVersion(html) {
+  const m = typeof html === 'string' && html.match(/name="port-version"\s+content="([^"]+)"/i);
+  return m ? m[1] : '';
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then((cache) => Promise.all(
+        SHELL_ASSETS.map(async (asset) => {
+          // Force bypass of Safari/CDN max-age HTTP cache so a new SW never caches stale HTML
+          const res = await fetch(new Request(asset, { cache: 'reload' }));
+          if (res && res.ok) await cache.put(asset, res);
+        })
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -27,21 +38,24 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Manual "Refresh App" from Live 3s tab bypasses CDN edge cache and purges stale caches
+// Manual "Refresh App" or tapping the update toast bypasses CDN edge cache and purges stale caches
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'PORT_FORCE_REFRESH') {
     event.waitUntil((async () => {
+      let version = CACHE_NAME;
       try {
         const keys = await caches.keys();
         await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
         const fresh = await fetch(`./index.html?t=${Date.now()}`, { cache: 'no-store' });
         if (fresh && fresh.status === 200) {
+          const txt = await fresh.clone().text();
+          version = extractPortVersion(txt) || CACHE_NAME;
           const cache = await caches.open(CACHE_NAME);
           await cache.put('./', fresh.clone());
           await cache.put('./index.html', fresh.clone());
         }
       } catch (e) {}
-      if (event.source) event.source.postMessage({ type: 'PORT_REFRESH_READY' });
+      if (event.source) event.source.postMessage({ type: 'PORT_REFRESH_READY', version });
     })());
   }
 });
@@ -67,15 +81,18 @@ self.addEventListener('fetch', (event) => {
           // Never poison cache with non-200 error responses
           if (res && res.status === 200 && res.type === 'basic') {
             if (isHtml && cached) {
-              const oldTag = cached.headers.get('etag') || cached.headers.get('last-modified') || '';
-              const newTag = res.headers.get('etag') || res.headers.get('last-modified') || '';
-              const oldLen = cached.headers.get('content-length') || '';
-              const newLen = res.headers.get('content-length') || '';
+              const [oldTxt, newTxt] = await Promise.all([
+                cached.clone().text().catch(() => ''),
+                res.clone().text().catch(() => ''),
+              ]);
+              const oldVer = extractPortVersion(oldTxt);
+              const newVer = extractPortVersion(newTxt);
               await cache.put('./', res.clone());
               await cache.put('./index.html', res.clone());
-              if ((oldTag && newTag && oldTag !== newTag) || (oldLen && newLen && oldLen !== newLen)) {
+              // Only notify when the actual embedded port-version changed (never on flaky CDN ETag/length diffs)
+              if (newVer && newVer !== oldVer) {
                 const list = await self.clients.matchAll({ type: 'window' });
-                list.forEach((c) => c.postMessage({ type: 'PORT_UPDATE_READY' }));
+                list.forEach((c) => c.postMessage({ type: 'PORT_UPDATE_READY', version: newVer }));
               }
             } else {
               await cache.put(cacheKey, res.clone());

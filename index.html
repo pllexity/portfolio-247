@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Port" />
+  <meta name="port-version" content="portfolio-v31" />
   <title>Port</title>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -1301,7 +1302,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v30 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v31 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -5116,30 +5117,12 @@
       darkMq.addEventListener('change', () => { refreshThemeCache(); renderActiveTab(); });
     }
 
+    const APP_VERSION = 'portfolio-v31';
     let swReg = null;
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then((reg) => {
-          swReg = reg;
-          // Check quietly for any newly deployed SW in the background
-          reg.update().catch(() => {});
-        }).catch(() => {});
-      });
-      navigator.serviceWorker.addEventListener('message', (e) => {
-        const t = e.data?.type;
-        if (t === 'PORT_UPDATE_READY' || t === 'PORT_SW_ACTIVATED') {
-          showToast('Update ready · Tap to refresh', () => location.reload());
-        } else if (t === 'PORT_REFRESH_READY') {
-          saveLiveSnapshot(true);
-          location.reload();
-        }
-      });
-    }
+    let updateToastShown = false;
 
-    document.getElementById('mCheckUpdateBtn').onclick = async () => {
-      const btn = document.getElementById('mCheckUpdateBtn');
-      btn.textContent = 'Updating…';
-      btn.disabled = true;
+    async function forceReloadApp(btn = null) {
+      if (btn) { btn.textContent = 'Updating…'; btn.disabled = true; }
       saveLiveSnapshot(true);
       try {
         if (swReg) await swReg.update();
@@ -5150,15 +5133,39 @@
           setTimeout(() => location.reload(), 3000);
           return;
         }
-        // Fallback if no SW active yet
-        await fetch('./index.html', { cache: 'no-store' });
+        await fetch(`./index.html?t=${Date.now()}`, { cache: 'no-store' });
         location.reload();
       } catch (e) {
-        btn.textContent = 'Refresh App';
-        btn.disabled = false;
+        if (btn) { btn.textContent = 'Refresh App'; btn.disabled = false; }
         showToast('Offline — using cached version');
       }
-    };
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          swReg = reg;
+          // Check quietly for any newly deployed SW in the background
+          reg.update().catch(() => {});
+        }).catch(() => {});
+      });
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        const t = e.data?.type;
+        if (t === 'PORT_UPDATE_READY' || t === 'PORT_SW_ACTIVATED') {
+          const incomingVer = e.data?.version || '';
+          if (incomingVer && incomingVer !== APP_VERSION && !updateToastShown) {
+            updateToastShown = true;
+            const shortVer = incomingVer.replace(/^portfolio-/, '');
+            showToast(`Update ready (${shortVer}) · Tap to refresh`, () => forceReloadApp());
+          }
+        } else if (t === 'PORT_REFRESH_READY') {
+          saveLiveSnapshot(true);
+          location.reload();
+        }
+      });
+    }
+
+    document.getElementById('mCheckUpdateBtn').onclick = () => forceReloadApp(document.getElementById('mCheckUpdateBtn'));
 
 
     // =========================================================================
@@ -5408,7 +5415,9 @@
       return rtok ? { 'X-Public-Secret': rtok, 'X-Relay-Token': rtok } : {};
     }
 
-    async function checkPublicHealth(manual = false) {
+    let publicDisconnectNotified = false;
+
+    async function checkPublicHealth(manual = false, timeoutMs = 5500) {
       const base = (optState.workerUrl || DEFAULT_PUBLIC_WORKER).trim().replace(/\/+$/, '');
       if (!/^https?:\/\//i.test(base)) return false;
       const prevStatus = optState.publicStatus;
@@ -5416,20 +5425,20 @@
       const msgEl = document.getElementById('ccHealthMsg');
       if (manual && msgEl) { msgEl.style.display = ''; msgEl.className = 'mono muted'; msgEl.textContent = 'Checking Public API…'; }
       try {
-        const res = await fetchWithTimeout(`${base}/health`, { headers: publicRelayHeaders() }, 8000);
+        const res = await fetchWithTimeout(`${base}/health`, { headers: publicRelayHeaders() }, timeoutMs);
         const d = await res.json().catch(() => ({}));
         if (res.ok && d.ok) {
           optState.publicStatus = 'live';
           optState.publicMeta = d;
           optState.lastError = '';
+          publicDisconnectNotified = false;
           const okTxt = `✓ Public API connected (${d.latencyMs || '?'}ms)`;
           if (msgEl) { msgEl.style.display = ''; msgEl.className = 'mono up'; msgEl.textContent = okTxt; }
           if (prevStatus !== 'live') {
             optState.chains = {};
-            showToast('Public API connected');
-            ensureOptionsScan(true);
-          } else if (manual) {
-            showToast('Public API connected');
+            if (manual || st.tab === 'calls' || optState.positions.length > 0 || optState.alertsOn) {
+              ensureOptionsScan(true);
+            }
           }
           if (st.tab === 'calls') renderCallsTab(true);
           return true;
@@ -5443,14 +5452,14 @@
           msgEl.className = 'mono ' + (isPending ? 'muted' : 'down');
           msgEl.textContent = isPending ? '⏳ Public account pending approval (auto-checking every 2m)' : `✗ Relay error: ${errMsg}`;
         }
-        if (manual) showToast(isPending ? 'Public account pending approval' : `Relay error: ${errMsg}`);
+        if (manual) showToast(isPending ? 'Public account pending approval' : `Public API disconnected: ${errMsg}`);
         if (st.tab === 'calls') renderCallsTab(true);
         return false;
       } catch (e) {
         optState.publicStatus = 'error';
         optState.lastError = e.message || 'Worker unreachable';
         if (msgEl) { msgEl.style.display = ''; msgEl.className = 'mono down'; msgEl.textContent = `✗ Relay unreachable: ${optState.lastError}`; }
-        if (manual) showToast(`Relay unreachable: ${optState.lastError}`);
+        if (manual) showToast(`Public API disconnected: ${optState.lastError}`);
         if (st.tab === 'calls') renderCallsTab(true);
         return false;
       }
@@ -6107,8 +6116,17 @@
       refreshCandles(true);
       setTimeout(() => {
         if (st.tab === 'calls' || optState.positions.length > 0 || optState.alertsOn) ensureOptionsScan(false);
-        else checkPublicHealth(false);
-      }, 2500);
+        else checkPublicHealth(false, 4500);
+      }, 1500);
+      setTimeout(() => {
+        if (optState.publicStatus !== 'live') checkPublicHealth(false, 3500);
+      }, 6000);
+      setTimeout(() => {
+        if (optState.publicStatus !== 'live' && !publicDisconnectNotified) {
+          publicDisconnectNotified = true;
+          showToast('Public API disconnected', () => switchTab('calls'));
+        }
+      }, 10000);
     });
     setInterval(fetchDailyAnchor, 3600000);
   </script>
