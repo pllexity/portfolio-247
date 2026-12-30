@@ -1156,8 +1156,8 @@
             </div>
             <div class="muted" style="font-size:11px">
               <b>5 Iron Rules Built Into "Keep My Shares" Mode:</b><br>
-              1. <b>Never span CPI (8:30 AM), PCE (8:30 AM), Fed Decisions (2 PM), Fed Minutes (2 PM), or Earnings.</b><br>
-              2. <b>Sell into morning strength (9:40–10:25 AM ET)</b> when 47–50% of daily highs occur and IV is 2.5–2.8× daily average. Hard avoid 2:00–3:59 PM ET.<br>
+              1. <b>Skip CPI/PCE (8:30 AM), FOMC Rate Decisions &amp; Pressers (2 PM), and Earnings.</b><br>
+              2. <b>Sell into morning strength (9:30–10:30 AM ET)</b> when 47–50% of daily highs occur and IV is 2.5–2.8× daily average. Hard avoid 2:00–3:59 PM ET.<br>
               3. <b>Take 60% profit early:</b> Buying back at 40% of entry price locks in most of the cash while removing late-week breakout risk.<br>
               4. <b>Defend at 2.5% cushion:</b> If the stock rallies within 2.5% of your strike, Port alerts you immediately to buy back or roll up &amp; out.<br>
               5. <b>50% Ladder on High-Vol (SPCX):</b> Never cap 100% of your SpaceX position at once — selling 13 of 26 contracts leaves half your shares completely uncapped in a vertical breakout.
@@ -1301,7 +1301,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v29 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v30 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -5168,24 +5168,14 @@
     const DEFAULT_PUBLIC_WORKER = 'https://public-opra.etayo1113.workers.dev';
     // Official 2026-12-30 & 2027 Macro + Earnings Blackout Calendar (ET dates)
     const BUILTIN_BLACKOUTS = [
-      // FOMC Minutes (2:00 PM ET — 3 weeks after each FOMC meeting)
-      { date: '2026-12-30', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-02-17', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-04-07', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-05-19', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-06-30', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-08-18', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-10-06', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-12-08', label: 'Fed Meeting Minutes (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      // Official 2027 FOMC Rate Decisions (2:00 PM ET, Nov 2026 revised Fed schedule)
-      { date: '2027-01-27', label: 'Fed Rate Decision (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-03-17', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-04-28', label: 'Fed Rate Decision (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-06-09', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-07-28', label: 'Fed Rate Decision (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-09-15', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-10-27', label: 'Fed FOMC Meeting (Strategy)', type: 'FOMC', scope: 'ALL' },
-      { date: '2027-11-17', label: 'Fed Rate Decision + SEP (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      // Official 2027 FOMC Rate Decisions & Chair Press Conferences ONLY (2:00 PM ET — Fed Minutes excluded)
+      { date: '2027-01-27', label: 'FOMC Rate Decision & Presser (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-03-17', label: 'FOMC Rate Decision & Presser (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-04-28', label: 'FOMC Rate Decision & Presser (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-06-09', label: 'FOMC Rate Decision & Presser (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-07-28', label: 'FOMC Rate Decision & Presser (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-09-15', label: 'FOMC Rate Decision & Presser (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
+      { date: '2027-11-17', label: 'FOMC Rate Decision & Presser (2:00 PM ET)', type: 'FOMC', scope: 'ALL' },
       // Official 2027 BLS CPI Inflation Releases (8:30 AM ET)
       { date: '2027-01-13', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
       { date: '2027-02-11', label: 'CPI Inflation Report (8:30 AM ET)', type: 'CPI', scope: 'ALL' },
@@ -5224,14 +5214,14 @@
 
     // Per-ticker calibrated rules (sizeRatio = safe partial sizing on high-vol stocks so 50% of shares stay uncapped!)
     const TICKER_PLAYBOOKS = {
-      SPCX: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 1.0, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 0.50, sizeNote: '50% safe ladder (leaves half your SpaceX shares uncapped)' },
-      GOOG: { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 1.00, sizeNote: 'Full size (lower mega-cap volatility)' },
-      TSLA: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.10, minGreenPct: 1.0, winStart: 580, winEnd: 655, winLabel: '9:40–10:55 AM ET', sizeRatio: 1.00, sizeNote: '1 contract (defend early if within 2.5% of strike)' },
+      SPCX: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 1.0, winStart: 570, winEnd: 630, winLabel: '9:30–10:30 AM ET', sizeRatio: 0.50, sizeNote: '50% safe ladder (leaves half your SpaceX shares uncapped)' },
+      GOOG: { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 570, winEnd: 630, winLabel: '9:30–10:30 AM ET', sizeRatio: 1.00, sizeNote: 'Full size (lower mega-cap volatility)' },
+      TSLA: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.10, minGreenPct: 1.0, winStart: 570, winEnd: 660, winLabel: '9:30–11:00 AM ET', sizeRatio: 1.00, sizeNote: '1 contract (defend early if within 2.5% of strike)' },
     };
-    const DEFAULT_PLAYBOOK = { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 645, winLabel: '9:40–10:45 AM ET', sizeRatio: 0.50, sizeNote: 'Conservative safe size' };
+    const DEFAULT_PLAYBOOK = { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 570, winEnd: 645, winLabel: '9:30–10:45 AM ET', sizeRatio: 0.50, sizeNote: 'Conservative safe size' };
 
     const OPT_PROFILES = {
-      keep:   { label: 'Keep My Shares', isPerTicker: true,  desc: 'Highest safety (97–100% keep-shares target): 3–11 days out, skips CPI/Fed/Earnings blackouts, buys back early at 60% profit, and caps volatile SPCX at 50% size.', minDelta: 0.04, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, strictBlackout: true },
+      keep:   { label: 'Keep My Shares', isPerTicker: true,  desc: 'Maximum share protection: 3–11d out, skips CPI/FOMC/Earnings, 60% profit buy-back, 50% safe size on SPCX.', minDelta: 0.04, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, strictBlackout: true },
       weekly: { label: 'This Week',      isPerTicker: false, desc: 'Fastest decay (1–5 days out): expires this week, skips blackouts, buys back early at 60% profit.', minDelta: 0.04, maxDelta: 0.09, minDte: 1, maxDte: 6, btcTarget: 0.60, rollDelta: 0.24, minBid: 0.06, strictBlackout: true },
       income: { label: 'More Income',    isPerTicker: false, desc: 'Higher upfront cash (~90–94% keep-shares): slightly closer strikes, 5–14 days out, buys back at 60% profit.', minDelta: 0.075, maxDelta: 0.135, minDte: 5, maxDte: 15, btcTarget: 0.60, rollDelta: 0.28, minBid: 0.12, strictBlackout: false },
     };
@@ -5393,9 +5383,8 @@
       const nyMins = isWknd ? -1 : mins;
       if (isWknd) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, nyMins, tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — live polling resumes Monday at 9:00 AM ET.' };
       if (!isActiveWindow) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, nyMins, tone: 'neutral', pill: `OFF-HOURS · ${clock}`, note: 'Outside 9:00 AM – 5:00 PM ET — background polling paused to conserve Cloudflare quota.' };
-      if (mins < 570) return { code: 'PREOPEN', isRth: false, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `PRE-MARKET · ${clock}`, note: 'Market opens at 9:30 AM ET. Best time to sell covered calls is 9:40–10:25 AM ET after opening spreads tighten.' };
-      if (mins >= 570 && mins < 580) return { code: 'OPEN', isRth: true, isActiveWindow: true, isBellBurst: true, nyMins, tone: 'warn', pill: `OPENING BELL · ${clock}`, note: 'Wait ~10 min until 9:40 AM ET for bid/ask spreads to tighten before submitting limit orders.' };
-      if (mins >= 580 && mins <= 655) return { code: 'PRIME', isRth: true, isActiveWindow: true, isBellBurst: true, nyMins, tone: 'prime', pill: `PRIME MORNING WINDOW · ${clock}`, note: 'Best time of day to sell calls (9:40–10:55 AM ET): nearly 50% of daily highs occur in the morning with peak option premiums.' };
+      if (mins < 570) return { code: 'PREOPEN', isRth: false, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `PRE-MARKET · ${clock}`, note: 'Market opens at 9:30 AM ET — ready to submit limit orders right at the bell.' };
+      if (mins >= 570 && mins <= 660) return { code: 'PRIME', isRth: true, isActiveWindow: true, isBellBurst: true, nyMins, tone: 'prime', pill: `PRIME MORNING WINDOW · ${clock}`, note: 'Prime window active (9:30–11:00 AM ET) — live 3s quotes ready for limit orders.' };
       if (mins > 655 && mins < 840) return { code: 'MIDDAY', isRth: true, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `MIDDAY · ${clock}`, note: 'Normal trading session. Only sell on green pops and clean blackout-free expirations.' };
       if (mins >= 840 && mins <= 959) return { code: 'AVOID', isRth: true, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'warn', pill: `AVOID AFTERNOON · ${clock}`, note: '2:00–4:00 PM ET is historically the weakest time to sell calls (lowest intraday prices & option premiums).' };
       return { code: 'POSTCLOSE', isRth: false, isActiveWindow: true, isBellBurst: false, nyMins, tone: 'neutral', pill: `POST-CLOSE · ${clock}`, note: 'Market closed — polling pauses automatically at 5:00 PM ET.' };
@@ -5912,7 +5901,7 @@
           if (symTodayBo.length > 0) sigPill = `<span class="cc-pill down mono">🛑 BLACKOUT TODAY</span>`;
           else if (!best) sigPill = `<span class="cc-pill mono">NO SAFE CONTRACT NOW</span>`;
           else if (best.blackouts.length > 0) sigPill = `<span class="cc-pill down mono">⚠️ SPANS ${best.blackouts[0].type}</span>`;
-          else if (win.code === 'AVOID') sigPill = `<span class="cc-pill warn mono">⏳ WAIT FOR TOMORROW 9:40 AM</span>`;
+          else if (win.code === 'AVOID') sigPill = `<span class="cc-pill warn mono">⏳ WAIT FOR TOMORROW 9:30 AM</span>`;
           else if (cNoBo && cWin && cGreen && cSafe) sigPill = `<span class="cc-pill up mono">✅ READY TO SELL</span>`;
           else if (cNoBo && cGreen && cSafe) sigPill = `<span class="cc-pill up mono">✓ GREEN DAY · PREP ${tProf.winLabel}</span>`;
           else if (!win.isRth) sigPill = `<span class="cc-pill info mono">NEXT WINDOW: ${tProf.winLabel}</span>`;

@@ -29,26 +29,26 @@ const ALLOWED_ORIGINS = new Set([
 
 // Per-ticker backtested High-Confidence Playbooks (3Y comparables + 2Y daily + 60D 15m, 60% gain buy-back)
 const PLAYBOOKS = {
-  SPCX: { minDte: 3, maxDte: 9,  minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 580, winEnd: 625, btcPct: 0.60, keepCi: '87.5–100%' },
-  GOOG: { minDte: 3, maxDte: 9,  minDelta: 0.045, maxDelta: 0.075, minGreenPct: 0.5, winStart: 580, winEnd: 625, btcPct: 0.60, keepCi: '93.0–99.4%' },
-  TSLA: { minDte: 3, maxDte: 10, minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 580, winEnd: 655, btcPct: 0.60, keepCi: '91.1–98.9%' },
+  SPCX: { minDte: 3, maxDte: 9,  minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 570, winEnd: 630, btcPct: 0.60, keepCi: '87.5–100%' },
+  GOOG: { minDte: 3, maxDte: 9,  minDelta: 0.045, maxDelta: 0.075, minGreenPct: 0.5, winStart: 570, winEnd: 630, btcPct: 0.60, keepCi: '93.0–99.4%' },
+  TSLA: { minDte: 3, maxDte: 10, minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 570, winEnd: 660, btcPct: 0.60, keepCi: '91.1–98.9%' },
 };
 
 // Official 2026-12-30 & 2027 Macro (FOMC, Minutes, CPI, PCE) + Earnings Blackout Dates (ET)
 const WORKER_BLACKOUTS = [
-  { d: '2026-12-30', s: 'ALL' }, { d: '2027-01-13', s: 'ALL' }, { d: '2027-01-19', s: 'SPCX' },
+  { d: '2027-01-13', s: 'ALL' }, { d: '2027-01-19', s: 'SPCX' },
   { d: '2027-01-27', s: 'ALL' }, { d: '2027-01-28', s: 'ALL' }, { d: '2027-02-02', s: 'GOOG' },
-  { d: '2027-02-11', s: 'ALL' }, { d: '2027-02-17', s: 'ALL' }, { d: '2027-02-25', s: 'ALL' },
+  { d: '2027-02-11', s: 'ALL' }, { d: '2027-02-25', s: 'ALL' },
   { d: '2027-03-10', s: 'ALL' }, { d: '2027-03-17', s: 'ALL' }, { d: '2027-03-31', s: 'ALL' },
-  { d: '2027-04-07', s: 'ALL' }, { d: '2027-04-13', s: 'ALL' }, { d: '2027-04-21', s: 'TSLA' },
+  { d: '2027-04-13', s: 'ALL' }, { d: '2027-04-21', s: 'TSLA' },
   { d: '2027-04-27', s: 'GOOG' }, { d: '2027-04-28', s: 'ALL' }, { d: '2027-04-29', s: 'ALL' },
-  { d: '2027-05-12', s: 'ALL' }, { d: '2027-05-19', s: 'ALL' }, { d: '2027-05-28', s: 'ALL' },
+  { d: '2027-05-12', s: 'ALL' }, { d: '2027-05-28', s: 'ALL' },
   { d: '2027-06-09', s: 'ALL' }, { d: '2027-06-10', s: 'ALL' }, { d: '2027-06-25', s: 'ALL' },
-  { d: '2027-06-30', s: 'ALL' }, { d: '2027-07-14', s: 'ALL' }, { d: '2027-07-28', s: 'ALL' },
+  { d: '2027-07-14', s: 'ALL' }, { d: '2027-07-28', s: 'ALL' },
   { d: '2027-07-30', s: 'ALL' }, { d: '2027-08-11', s: 'ALL' }, { d: '2027-08-18', s: 'ALL' },
   { d: '2027-08-27', s: 'ALL' }, { d: '2027-09-14', s: 'ALL' }, { d: '2027-09-15', s: 'ALL' },
-  { d: '2027-09-30', s: 'ALL' }, { d: '2027-10-06', s: 'ALL' }, { d: '2027-10-13', s: 'ALL' },
-  { d: '2027-10-27', s: 'ALL' }, { d: '2027-10-28', s: 'ALL' }, { d: '2027-11-10', s: 'ALL' },
+  { d: '2027-09-30', s: 'ALL' }, { d: '2027-10-13', s: 'ALL' },
+  { d: '2027-10-28', s: 'ALL' }, { d: '2027-11-10', s: 'ALL' },
   { d: '2027-11-17', s: 'ALL' }, { d: '2027-11-24', s: 'ALL' }, { d: '2027-12-08', s: 'ALL' },
   { d: '2027-12-10', s: 'ALL' }, { d: '2027-12-23', s: 'ALL' },
 ];
