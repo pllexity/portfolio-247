@@ -5224,14 +5224,14 @@
 
     // Per-ticker calibrated rules (sizeRatio = safe partial sizing on high-vol stocks so 50% of shares stay uncapped!)
     const TICKER_PLAYBOOKS = {
-      SPCX: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 9,  btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 1.0, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 0.50, sizeNote: '50% safe ladder (leaves half your SpaceX shares uncapped)' },
-      GOOG: { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 9,  btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 1.00, sizeNote: 'Full size (lower mega-cap volatility)' },
-      TSLA: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 10, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.10, minGreenPct: 1.0, winStart: 580, winEnd: 655, winLabel: '9:40–10:55 AM ET', sizeRatio: 1.00, sizeNote: '1 contract (defend early if within 2.5% of strike)' },
+      SPCX: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 1.0, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 0.50, sizeNote: '50% safe ladder (leaves half your SpaceX shares uncapped)' },
+      GOOG: { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 625, winLabel: '9:40–10:25 AM ET', sizeRatio: 1.00, sizeNote: 'Full size (lower mega-cap volatility)' },
+      TSLA: { minDelta: 0.040, maxDelta: 0.070, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.10, minGreenPct: 1.0, winStart: 580, winEnd: 655, winLabel: '9:40–10:55 AM ET', sizeRatio: 1.00, sizeNote: '1 contract (defend early if within 2.5% of strike)' },
     };
-    const DEFAULT_PLAYBOOK = { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 9, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 645, winLabel: '9:40–10:45 AM ET', sizeRatio: 0.50, sizeNote: 'Conservative safe size' };
+    const DEFAULT_PLAYBOOK = { minDelta: 0.045, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, minGreenPct: 0.5, winStart: 580, winEnd: 645, winLabel: '9:40–10:45 AM ET', sizeRatio: 0.50, sizeNote: 'Conservative safe size' };
 
     const OPT_PROFILES = {
-      keep:   { label: 'Keep My Shares', isPerTicker: true,  desc: 'Highest safety (97–100% keep-shares target): 3–9 days out, skips CPI/Fed/Earnings blackouts, buys back early at 60% profit, and caps volatile SPCX at 50% size.', minDelta: 0.04, maxDelta: 0.075, minDte: 3, maxDte: 10, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, strictBlackout: true },
+      keep:   { label: 'Keep My Shares', isPerTicker: true,  desc: 'Highest safety (97–100% keep-shares target): 3–11 days out, skips CPI/Fed/Earnings blackouts, buys back early at 60% profit, and caps volatile SPCX at 50% size.', minDelta: 0.04, maxDelta: 0.075, minDte: 3, maxDte: 11, btcTarget: 0.60, rollDelta: 0.22, minBid: 0.08, strictBlackout: true },
       weekly: { label: 'This Week',      isPerTicker: false, desc: 'Fastest decay (1–5 days out): expires this week, skips blackouts, buys back early at 60% profit.', minDelta: 0.04, maxDelta: 0.09, minDte: 1, maxDte: 6, btcTarget: 0.60, rollDelta: 0.24, minBid: 0.06, strictBlackout: true },
       income: { label: 'More Income',    isPerTicker: false, desc: 'Higher upfront cash (~90–94% keep-shares): slightly closer strikes, 5–14 days out, buys back at 60% profit.', minDelta: 0.075, maxDelta: 0.135, minDte: 5, maxDte: 15, btcTarget: 0.60, rollDelta: 0.28, minBid: 0.12, strictBlackout: false },
     };
