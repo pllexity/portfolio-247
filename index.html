@@ -1035,52 +1035,32 @@
         <!-- Ineligible Positions Note -->
         <div id="ccIneligibleNote" class="muted" style="font-size:11.5px;padding:0 4px"></div>
 
-        <!-- True Real-Time OPRA Feed Settings (Public.com / Data-Only Vendors) -->
+        <!-- Public.com Live OPRA Relay Settings -->
         <details id="ccFeedDetails" class="card card-pad cc-details">
           <summary>
-            <span>True Real-Time OPRA Feed (9:30 AM Open)</span>
-            <span id="ccProviderBadge" class="mono muted" style="font-size:11px">Configure Live OPRA ▾</span>
+            <span>Public.com Live OPRA Feed (9:30 AM Open)</span>
+            <span id="ccProviderBadge" class="mono muted" style="font-size:11px">Checking Public.com… ▾</span>
           </summary>
           <div class="gap-col" style="margin-top:12px;font-size:12.5px;line-height:1.5">
             <div class="muted">
-              Connect your <b>Public.com Relay</b> ($0/mo real-time OPRA via private Cloudflare Worker) or any <b>data-only OPRA vendor</b> for <b>raw, un-estimated real-time OPRA bid/ask/Vol/OI</b> auto-polling from the 9:30:00 AM ET bell.
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
-              <select id="ccProviderSel" class="cc-inp mono" aria-label="Real-Time OPRA Provider">
-                <option value="tv_bsm">Free Delayed: TradingView 15m + Live BSM</option>
-                <option value="public">LIVE OPRA: Public.com Relay ($0 · Real-Time)</option>
-                <option value="tradytics">LIVE OPRA: Tradytics Plus/Pro ($25–$69/mo)</option>
-                <option value="marketdata">LIVE OPRA: MarketData.app Trader ($30/mo yr)</option>
-                <option value="massive">LIVE OPRA: Massive / Polygon Adv ($199/mo)</option>
-                <option value="thetadata">LIVE OPRA: ThetaData Local Terminal ($32–$80/mo)</option>
-              </select>
-              <select id="ccPollSel" class="cc-inp mono" aria-label="Open-Bell Poll Cadence">
-                <option value="auto">Open-Bell Auto Pace (4s–22s)</option>
-                <option value="4">Fast: Every 4s (Public.com / Pro)</option>
-                <option value="10">Balanced: Every 10s</option>
-                <option value="22">Safe: Every 22s (Tradytics Plus 10/m)</option>
-              </select>
+              Connected to your private <b>Public.com Cloudflare Worker</b> for <b>raw real-time OPRA bid/ask, Vol/OI &amp; live Greeks</b> (auto-paces at <b>3s</b> during 9:30–10:45 AM ET open, <b>6s</b> midday, paused when hidden — ~14% of Cloudflare's 100k/day free tier). While your Public brokerage account is pending approval, Port auto-checks <code>/health</code> every 2 minutes and switches to live OPRA automatically the moment it activates.
             </div>
             <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center">
-              <input id="ccApiKeyInp" type="password" class="cc-inp mono" placeholder="Worker URL (https://...workers.dev) or Vendor API key" autocomplete="off">
-              <button id="ccTestConnBtn" class="cc-mini-btn mono" style="padding:9px 11px;display:none" title="Ping /health on your Public.com Cloudflare Worker">Test</button>
-              <button id="ccSaveTokenBtn" class="cc-mini-btn primary mono" style="padding:9px 14px">Connect Live</button>
+              <input id="ccApiKeyInp" type="url" class="cc-inp mono" value="https://public-opra.etayo1113.workers.dev" placeholder="https://public-opra.etayo1113.workers.dev" autocomplete="off">
+              <button id="ccTestConnBtn" class="cc-mini-btn mono" style="padding:9px 11px" title="Check Public.com account activation status now">Check Now</button>
+              <button id="ccSaveTokenBtn" class="cc-mini-btn primary mono" style="padding:9px 14px">Save</button>
             </div>
-            <div id="ccRelayRow" style="display:none;grid-template-columns:1fr auto;gap:8px;align-items:center">
-              <input id="ccRelayTokenInp" type="password" class="cc-inp mono" placeholder="Paste your Public.com Secret Key here (no Cloudflare Secrets setup needed)" autocomplete="off">
-              <a href="https://github.com/pllexity/portfolio-247/blob/main/scripts/public-opra-worker.js" target="_blank" rel="noopener" class="cc-mini-btn mono" style="padding:9px 11px;text-decoration:none">Worker Code ↗</a>
+            <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center">
+              <input id="ccRelayTokenInp" type="password" class="cc-inp mono" placeholder="Optional: Relay Passphrase (leave blank if RELAY_TOKEN removed)" autocomplete="off">
+              <select id="ccPollSel" class="cc-inp mono" style="width:auto" aria-label="Open-Bell Poll Cadence">
+                <option value="auto">Auto (3s open / 6s day)</option>
+                <option value="3">Fast: 3s</option>
+                <option value="6">Balanced: 6s</option>
+                <option value="10">Eco: 10s</option>
+              </select>
+              <a href="https://github.com/pllexity/portfolio-247/blob/main/scripts/public-opra-worker.js" target="_blank" rel="noopener" class="cc-mini-btn mono" style="padding:9px 11px;text-decoration:none">Worker ↗</a>
             </div>
             <div id="ccHealthMsg" class="mono muted" style="font-size:11.5px;display:none"></div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border)">
-              <span class="muted" style="font-size:11.5px"><b>$0 Fidelity ATP Real-Time Import:</b> In Active Trader Pro → Option Chain → right-click header → Export CSV, then load here:</span>
-              <label class="cc-mini-btn mono" style="cursor:pointer">
-                ↑ Import Fidelity ATP CSV
-                <input id="ccCsvInp" type="file" accept=".csv,text/csv" style="display:none">
-              </label>
-            </div>
-            <div class="muted" style="font-size:11px">
-              Keys stay strictly in your device's <code>localStorage</code> and go directly from your browser to the OPRA vendor (never uploaded to GitHub). When a Live OPRA provider is active, Port displays <b>raw OPRA quotes only</b> (no BSM price estimation) and alerts immediately on errors.
-            </div>
           </div>
         </details>
 
@@ -1250,7 +1230,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v24 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v25 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -5114,29 +5094,24 @@
     // PORT v21: REAL-TIME COVERED CALL SCANNER, LIVE BSM REPRICING & ALERTS
     // =========================================================================
     const OPT_STORE_KEY = 'antigravity_options_v1';
+    const DEFAULT_PUBLIC_WORKER = 'https://public-opra.etayo1113.workers.dev';
     const OPT_PROFILES = {
       ultra:    { label: 'Ultra-Safe', minDelta: 0.04, maxDelta: 0.095, minDte: 3, maxDte: 15, btcTarget: 0.50, rollDelta: 0.22, minBid: 0.08 },
       weekly:   { label: 'Weekly',     minDelta: 0.045, maxDelta: 0.105, minDte: 1, maxDte: 8,  btcTarget: 0.55, rollDelta: 0.24, minBid: 0.06 },
       balanced: { label: 'Balanced',   minDelta: 0.08, maxDelta: 0.145, minDte: 5, maxDte: 16, btcTarget: 0.50, rollDelta: 0.28, minBid: 0.12 },
     };
-    const OPT_PROVIDER_LABELS = {
-      tv_bsm: 'OPRA 15m + Live BSM',
-      public: 'LIVE OPRA · Public.com',
-      tradytics: 'LIVE OPRA · Tradytics',
-      marketdata: 'LIVE OPRA · MarketData',
-      massive: 'LIVE OPRA · Massive',
-      thetadata: 'LIVE OPRA · ThetaData',
-    };
 
     const optState = {
       profile: 'ultra',
       alertsOn: false,
-      provider: 'tv_bsm',
-      apiKey: '',
+      workerUrl: DEFAULT_PUBLIC_WORKER,
       relayToken: '',
       pollMode: 'auto',
-      positions: [],       // [{ id, sym, strike, exp, qty, entryCredit, openedAt }]
-      chains: {},          // { SYM: { fetchedAt, source, isRealTime, contracts: [...] } }
+      publicStatus: 'checking', // 'checking' | 'live' | 'pending' | 'error'
+      publicMeta: null,         // { accountType, optionsLevel, latencyMs }
+      lastHealthAt: 0,
+      positions: [],            // [{ id, sym, strike, exp, qty, entryCredit, openedAt }]
+      chains: {},               // { SYM: { fetchedAt, quoteTs, source, isRealTime, contracts: [...] } }
       fetching: false,
       lastError: '',
       alertedKeys: {},
@@ -5150,47 +5125,22 @@
         if (raw && typeof raw === 'object') {
           if (OPT_PROFILES[raw.profile]) optState.profile = raw.profile;
           optState.alertsOn = !!raw.alertsOn;
-          // Migrate legacy v21 mdToken seamlessly
-          if (raw.provider && OPT_PROVIDER_LABELS[raw.provider]) {
-            optState.provider = raw.provider;
-            optState.apiKey = typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '';
-          } else if (typeof raw.mdToken === 'string' && raw.mdToken.trim()) {
-            optState.provider = 'marketdata';
-            optState.apiKey = raw.mdToken.trim();
-          }
+          const savedUrl = (typeof raw.workerUrl === 'string' && raw.workerUrl.trim())
+            ? raw.workerUrl.trim()
+            : (raw.provider === 'public' && typeof raw.apiKey === 'string' && /^https?:\/\//i.test(raw.apiKey.trim()) ? raw.apiKey.trim() : '');
+          optState.workerUrl = savedUrl || DEFAULT_PUBLIC_WORKER;
           if (typeof raw.relayToken === 'string') optState.relayToken = raw.relayToken.trim();
-          if (raw.pollMode) optState.pollMode = raw.pollMode;
+          if (raw.pollMode && ['auto', '3', '6', '10'].includes(raw.pollMode)) optState.pollMode = raw.pollMode;
           if (Array.isArray(raw.positions)) optState.positions = raw.positions.slice(0, 40);
         }
       } catch (_) {}
-      const sel = document.getElementById('ccProviderSel');
       const inp = document.getElementById('ccApiKeyInp');
       const rinp = document.getElementById('ccRelayTokenInp');
       const psel = document.getElementById('ccPollSel');
-      if (sel) sel.value = optState.provider;
-      if (inp && optState.apiKey) inp.value = optState.apiKey;
-      if (rinp && optState.relayToken) rinp.value = optState.relayToken;
+      if (inp) inp.value = optState.workerUrl || DEFAULT_PUBLIC_WORKER;
+      if (rinp) rinp.value = optState.relayToken || '';
       if (psel) psel.value = optState.pollMode;
-      syncProviderInputUi();
       scheduleOptPollLoop();
-    }
-
-    function syncProviderInputUi() {
-      const prov = document.getElementById('ccProviderSel')?.value || optState.provider;
-      const inp = document.getElementById('ccApiKeyInp');
-      const relayRow = document.getElementById('ccRelayRow');
-      const testBtn = document.getElementById('ccTestConnBtn');
-      const isPub = prov === 'public';
-      if (relayRow) relayRow.style.display = isPub ? 'grid' : 'none';
-      if (testBtn) testBtn.style.display = isPub ? '' : 'none';
-      if (inp) {
-        inp.type = (isPub || prov === 'thetadata') ? 'url' : 'password';
-        inp.placeholder = isPub
-          ? 'Your Cloudflare Worker URL (e.g. https://public-opra.yourname.workers.dev)'
-          : prov === 'thetadata'
-            ? 'ThetaTerminal URL (default: http://127.0.0.1:25510)'
-            : 'Paste vendor API key / token';
-      }
     }
 
     function saveOptState() {
@@ -5198,8 +5148,7 @@
         localStorage.setItem(OPT_STORE_KEY, JSON.stringify({
           profile: optState.profile,
           alertsOn: optState.alertsOn,
-          provider: optState.provider,
-          apiKey: optState.apiKey,
+          workerUrl: optState.workerUrl || DEFAULT_PUBLIC_WORKER,
           relayToken: optState.relayToken,
           pollMode: optState.pollMode,
           positions: optState.positions,
@@ -5218,7 +5167,6 @@
     }
     function normPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
 
-    // Black-Scholes-Merton European Call Pricer (used for Prob OTM + delayed mode repricing)
     function bsmCall(S, K, T, iv, r = 0.045) {
       if (!(S > 0) || !(K > 0)) return { price: 0, delta: 0, theta: 0, probOtm: 1 };
       const t = Math.max(T, 1 / (365 * 24));
@@ -5232,12 +5180,6 @@
       const price = Math.max(0, S * nd1 - K * disc * nd2);
       const thetaAnn = -(S * normPdf(d1) * sig) / (2 * Math.sqrt(t)) - r * K * disc * nd2;
       return { price, delta: nd1, theta: thetaAnn / 365, probOtm: Math.max(0, Math.min(1, 1 - nd2)) };
-    }
-
-    function isoToExpInt(isoStr) {
-      const m = String(isoStr || '').match(/(\d{4})-(\d{2})-(\d{2})/);
-      if (!m) return 0;
-      return parseInt(m[1], 10) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10);
     }
 
     function parseExpIntToUtcMs(expInt) {
@@ -5266,13 +5208,16 @@
       const mins = hh * 60 + mm;
       const clock = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')} ET`;
       const isWknd = (wd === 'Sat' || wd === 'Sun');
-      if (isWknd) return { code: 'EXTENDED', isRth: false, isBellBurst: false, tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — live OPRA quotes resume at 9:30:00 AM ET Monday.' };
-      if (mins >= 570 && mins < 585) return { code: 'OPEN', isRth: true, isBellBurst: true, tone: 'prime', pill: `OPENING BELL · ${clock}`, note: '9:30–9:45 AM ET Opening Bell: live OPRA spreads tightening. Ready for 9:45 AM peak fills.' };
-      if (mins >= 585 && mins <= 645) return { code: 'PRIME', isRth: true, isBellBurst: true, tone: 'prime', pill: `PRIME SELL WINDOW · ${clock}`, note: 'Optimal 9:45–10:45 AM ET window: spreads settled while intraday spot & IV average +12 to +27 bps above daily mean.' };
-      if (mins > 645 && mins < 840) return { code: 'MIDDAY', isRth: true, isBellBurst: false, tone: 'neutral', pill: `MIDDAY SESSION · ${clock}`, note: 'Normal liquidity (TSLA intraday strength extends to ~11:00 AM ET). Favor green tickers only.' };
-      if (mins >= 840 && mins <= 930) return { code: 'AVOID', isRth: true, isBellBurst: false, tone: 'warn', pill: `CAUTION WINDOW · ${clock}`, note: '2:00–3:30 PM ET historically averages −11 to −22 bps intraday weakness. Avoid selling calls into afternoon dips.' };
-      if (mins > 930 && mins <= 960) return { code: 'CLOSE', isRth: true, isBellBurst: false, tone: 'neutral', pill: `POWER HOUR · ${clock}`, note: 'Final 30 min before close — ideal for buying back 50%+ decayed calls; cautious on new shorts.' };
-      return { code: 'EXTENDED', isRth: false, isBellBurst: false, tone: 'neutral', pill: `EXTENDED HRS · ${clock}`, note: 'Options market closed — showing latest OPRA chains. Auto-ramps to fast polling at 9:30:00 AM ET.' };
+      const isActiveWindow = !isWknd && mins >= 540 && mins < 1020; // 9:00 AM – 5:00 PM ET Mon–Fri
+      if (isWknd) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, tone: 'neutral', pill: `Weekend · ${clock}`, note: 'Market closed — background polling paused to save Cloudflare quota. Resumes at 9:00 AM ET Monday.' };
+      if (!isActiveWindow) return { code: 'EXTENDED', isRth: false, isActiveWindow: false, isBellBurst: false, tone: 'neutral', pill: `PAUSED (OFF-HRS) · ${clock}`, note: 'Outside 9:00 AM – 5:00 PM ET — background polling paused (0 Worker calls). Tap ↻ Scan anytime for a manual refresh.' };
+      if (mins < 570) return { code: 'PREOPEN', isRth: false, isActiveWindow: true, isBellBurst: false, tone: 'neutral', pill: `PRE-OPEN · ${clock}`, note: '9:00–9:30 AM ET warm-up (30s pace). Auto-ramps to 3s raw OPRA polling at the 9:30:00 AM ET bell.' };
+      if (mins >= 570 && mins < 585) return { code: 'OPEN', isRth: true, isActiveWindow: true, isBellBurst: true, tone: 'prime', pill: `OPENING BELL · ${clock}`, note: '9:30–9:45 AM ET Opening Bell: live OPRA spreads tightening (3s auto-pace). Ready for 9:45 AM peak fills.' };
+      if (mins >= 585 && mins <= 645) return { code: 'PRIME', isRth: true, isActiveWindow: true, isBellBurst: true, tone: 'prime', pill: `PRIME SELL WINDOW · ${clock}`, note: 'Optimal 9:45–10:45 AM ET window: spreads settled while intraday spot & IV average +12 to +27 bps above daily mean (3s auto-pace).' };
+      if (mins > 645 && mins < 840) return { code: 'MIDDAY', isRth: true, isActiveWindow: true, isBellBurst: false, tone: 'neutral', pill: `MIDDAY SESSION · ${clock}`, note: 'Normal liquidity (TSLA intraday strength extends to ~11:00 AM ET). Auto-paced at 6s; favor green tickers.' };
+      if (mins >= 840 && mins <= 930) return { code: 'AVOID', isRth: true, isActiveWindow: true, isBellBurst: false, tone: 'warn', pill: `CAUTION WINDOW · ${clock}`, note: '2:00–3:30 PM ET historically averages −11 to −22 bps intraday weakness. Avoid selling calls into afternoon dips.' };
+      if (mins > 930 && mins <= 960) return { code: 'CLOSE', isRth: true, isActiveWindow: true, isBellBurst: false, tone: 'neutral', pill: `POWER HOUR · ${clock}`, note: 'Final 30 min before close — ideal for buying back 50%+ decayed calls (6s auto-pace).' };
+      return { code: 'POSTCLOSE', isRth: false, isActiveWindow: true, isBellBurst: false, tone: 'neutral', pill: `POST-CLOSE · ${clock}`, note: '4:00–5:00 PM ET closing settle (30s pace). Background polling pauses automatically at 5:00 PM ET.' };
     }
 
     function getEligibleHoldings() {
@@ -5288,181 +5233,84 @@
       return { eligible, ineligible };
     }
 
-    // --- Provider 0: Public.com Real-Time OPRA via Private Cloudflare Worker Relay ($0) ---
-    async function fetchPublicRelayChain(sym, workerUrl, relayToken) {
-      const base = String(workerUrl || '').trim().replace(/\/+$/, '');
-      if (!/^https?:\/\//i.test(base)) throw new Error('Enter your full https://...workers.dev URL');
-      const headers = {};
-      if (relayToken) { headers['X-Public-Secret'] = relayToken; headers['X-Relay-Token'] = relayToken; }
-      const url = `${base}/chain?symbol=${encodeURIComponent(sym)}&maxDte=18&maxExps=4`;
-      const res = await fetchWithTimeout(url, { headers }, 10000);
+    function publicRelayHeaders() {
+      const rtok = (optState.relayToken || '').trim();
+      return rtok ? { 'X-Public-Secret': rtok, 'X-Relay-Token': rtok } : {};
+    }
+
+    // Check Public.com activation status via Cloudflare Worker /health
+    async function checkPublicHealth(manual = false) {
+      const base = (optState.workerUrl || DEFAULT_PUBLIC_WORKER).trim().replace(/\/+$/, '');
+      if (!/^https?:\/\//i.test(base)) return false;
+      const prevStatus = optState.publicStatus;
+      optState.lastHealthAt = Date.now();
+      const msgEl = document.getElementById('ccHealthMsg');
+      if (manual && msgEl) {
+        msgEl.style.display = '';
+        msgEl.className = 'mono muted';
+        msgEl.textContent = 'Checking Public.com activation…';
+      }
+      try {
+        const res = await fetchWithTimeout(`${base}/health`, { headers: publicRelayHeaders() }, 8000);
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.ok) {
+          optState.publicStatus = 'live';
+          optState.publicMeta = d;
+          optState.lastError = '';
+          const okTxt = `✓ LIVE OPRA Active · Public.com (${d.accountType || 'BROKERAGE'} · Options: ${d.optionsLevel || 'OPEN'} · ${d.latencyMs || '?'}ms)`;
+          if (msgEl) { msgEl.style.display = ''; msgEl.className = 'mono up'; msgEl.textContent = okTxt; }
+          if (prevStatus !== 'live') {
+            optState.chains = {}; // purge delayed fallback immediately
+            sendOptAlert('public_activated', '🎉 Public.com Live OPRA Active!', 'Your brokerage account is open — now streaming raw real-time OPRA quotes.');
+            ensureOptionsScan(true);
+          } else if (manual) {
+            showToast(okTxt);
+          }
+          if (st.tab === 'calls') renderCallsTab();
+          return true;
+        }
+        const errMsg = d.error || `HTTP ${res.status}`;
+        const isPending = /no public brokerage accounts|pending|inactive/i.test(errMsg);
+        optState.publicStatus = isPending ? 'pending' : 'error';
+        optState.lastError = isPending ? '' : errMsg;
+        if (msgEl) {
+          msgEl.style.display = '';
+          msgEl.className = 'mono ' + (isPending ? 'muted' : 'down');
+          msgEl.textContent = isPending
+            ? `⏳ Account pending approval at Public.com (API key authenticated · auto-checking every 2m during 9–5 ET)`
+            : `✗ Public Relay error: ${errMsg}`;
+        }
+        if (manual) showToast(isPending ? 'Public.com account still pending approval — auto-checking every 2m' : `Relay error: ${errMsg}`);
+        if (st.tab === 'calls') renderCallsTab();
+        return false;
+      } catch (e) {
+        optState.publicStatus = 'error';
+        optState.lastError = e.message || 'Worker unreachable';
+        if (msgEl) { msgEl.style.display = ''; msgEl.className = 'mono down'; msgEl.textContent = `✗ Relay unreachable: ${optState.lastError}`; }
+        if (manual) showToast(`Relay unreachable: ${optState.lastError}`);
+        if (st.tab === 'calls') renderCallsTab();
+        return false;
+      }
+    }
+
+    // Primary Feed: Public.com Real-Time OPRA via User's Cloudflare Worker (maxExps=3 keeps burst <= 9 calls < 10 req/s Public limit)
+    async function fetchPublicRelayChain(sym) {
+      const base = (optState.workerUrl || DEFAULT_PUBLIC_WORKER).trim().replace(/\/+$/, '');
+      const url = `${base}/chain?symbol=${encodeURIComponent(sym)}&maxDte=18&maxExps=3`;
+      const res = await fetchWithTimeout(url, { headers: publicRelayHeaders() }, 10000);
       const d = await res.json().catch(() => ({}));
       if (!res.ok || d.ok === false) throw new Error(d.error || `Public Relay HTTP ${res.status}`);
       return {
         fetchedAt: d.fetchedAt || Date.now(),
         quoteTs: d.quoteTs || null,
-        source: d.source || 'LIVE OPRA · Public.com',
+        source: 'LIVE OPRA · Public.com',
         isRealTime: true,
         contracts: Array.isArray(d.contracts) ? d.contracts : [],
       };
     }
 
-    // --- Provider 1: Tradytics Live OPRA Chain (Direct CORS, $24.92/mo yr Plus or Pro) ---
-    async function fetchTradyticsChain(sym, apiKey) {
-      const url = `https://tradytics.com/api/public/v1/options/chain?symbol=${encodeURIComponent(sym)}&type=call&min_dte=1&max_dte=20&min_delta=0.02&max_delta=0.30&limit=250&apiKey=${encodeURIComponent(apiKey)}`;
-      const res = await fetchWithTimeout(url, {}, 9000);
-      if (!res.ok) throw new Error(`Tradytics HTTP ${res.status}`);
-      const d = await res.json();
-      const rows = Array.isArray(d.data) ? d.data : (Array.isArray(d.results) ? d.results : (Array.isArray(d) ? d : []));
-      const nowMs = Date.now();
-      const contracts = [];
-      for (const r of rows) {
-        const expInt = isoToExpInt(r.expiry || r.expiration);
-        const strike = Number(r.strike);
-        if (!expInt || !(strike > 0)) continue;
-        const expMs = parseExpIntToUtcMs(expInt);
-        const dte = typeof r.dte === 'number' ? r.dte : Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
-        const b = Number(r.bid || 0);
-        const a = Number(r.ask || b);
-        const mid = Number(r.mid || (b > 0 && a > 0 ? (b + a) / 2 : (r.last || 0)));
-        const ivVal = Number(r.iv || 0.35);
-        contracts.push({
-          osi: r.contract || `${sym}${expInt}C${strike}`,
-          strike, exp: expInt, expMs, dte,
-          bid: b, ask: a, opraMid: mid,
-          opraDelta: Math.abs(Number(r.delta || 0)),
-          gamma: Number(r.gamma || 0),
-          opraTheta: Number(r.theta || 0),
-          iv: ivVal > 3 ? ivVal / 100 : ivVal,
-          vol: r.volume != null ? Number(r.volume) : null,
-          oi: r.open_interest != null ? Number(r.open_interest) : null,
-          umode: 'realtime_opra',
-        });
-      }
-      return { fetchedAt: nowMs, source: 'LIVE OPRA · Tradytics', isRealTime: true, contracts };
-    }
-
-    // --- Provider 2: MarketData.app Live OPRA Chain (Direct CORS, Trader Plan) ---
-    async function fetchMarketDataChain(sym, token) {
-      const today = todayNyIso();
-      const maxD = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
-      const url = `https://api.marketdata.app/v1/options/chain/${encodeURIComponent(sym)}/?side=call&from=${today}&to=${maxD}&delta=0.02-0.30&token=${encodeURIComponent(token)}`;
-      const res = await fetchWithTimeout(url, {}, 9000);
-      if (!res.ok) throw new Error(`MarketData HTTP ${res.status}`);
-      const d = await res.json();
-      if (d.s !== 'ok' || !Array.isArray(d.strike)) throw new Error(d.errmsg || 'No chain');
-      const nowMs = Date.now();
-      const contracts = [];
-      for (let i = 0; i < d.strike.length; i++) {
-        const expEpoch = (d.expiration?.[i] || 0) * 1000;
-        const dt = new Date(expEpoch);
-        const expInt = dt.getUTCFullYear() * 10000 + (dt.getUTCMonth() + 1) * 100 + dt.getUTCDate();
-        const dte = Math.max(1, Math.ceil((expEpoch - nowMs) / 86400000));
-        const b = Number(d.bid?.[i] || 0);
-        const a = Number(d.ask?.[i] || b);
-        const mid = Number(d.mid?.[i] || (b + a) / 2);
-        const ivVal = Number(d.iv?.[i] || 0.35);
-        contracts.push({
-          osi: d.optionSymbol?.[i] || `${sym}${expInt}C${d.strike[i]}`,
-          strike: Number(d.strike[i]),
-          exp: expInt, expMs: expEpoch, dte,
-          bid: b, ask: a, opraMid: mid,
-          opraDelta: Math.abs(Number(d.delta?.[i] || 0)),
-          gamma: Number(d.gamma?.[i] || 0),
-          opraTheta: Number(d.theta?.[i] || 0),
-          iv: ivVal > 3 ? ivVal / 100 : ivVal,
-          vol: d.volume?.[i] != null ? Number(d.volume[i]) : null,
-          oi: d.openInterest?.[i] != null ? Number(d.openInterest[i]) : null,
-          umode: 'realtime_opra',
-        });
-      }
-      return { fetchedAt: nowMs, source: 'LIVE OPRA · MarketData', isRealTime: true, contracts };
-    }
-
-    // --- Provider 3: Massive (Polygon.io) Options Advanced Snapshot (Direct CORS) ---
-    async function fetchMassiveChain(sym, apiKey) {
-      const today = todayNyIso();
-      const maxD = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
-      const url = `https://api.massive.com/v3/snapshot/options/${encodeURIComponent(sym)}?contract_type=call&expiration_date.gte=${today}&expiration_date.lte=${maxD}&limit=250&apiKey=${encodeURIComponent(apiKey)}`;
-      const res = await fetchWithTimeout(url, {}, 9000);
-      if (!res.ok) throw new Error(`Massive HTTP ${res.status}`);
-      const d = await res.json();
-      const rows = Array.isArray(d.results) ? d.results : [];
-      const nowMs = Date.now();
-      const contracts = [];
-      for (const r of rows) {
-        const det = r.details || {};
-        const lq = r.last_quote || {};
-        const gr = r.greeks || {};
-        const expInt = isoToExpInt(det.expiration_date);
-        const strike = Number(det.strike_price);
-        if (!expInt || !(strike > 0)) continue;
-        const expMs = parseExpIntToUtcMs(expInt);
-        const dte = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
-        const b = Number(lq.bid || 0);
-        const a = Number(lq.ask || b);
-        const mid = Number(lq.midpoint || (b > 0 && a > 0 ? (b + a) / 2 : 0));
-        const ivVal = Number(r.implied_volatility || 0.35);
-        contracts.push({
-          osi: det.ticker || `${sym}${expInt}C${strike}`,
-          strike, exp: expInt, expMs, dte,
-          bid: b, ask: a, opraMid: mid,
-          opraDelta: Math.abs(Number(gr.delta || 0)),
-          gamma: Number(gr.gamma || 0),
-          opraTheta: Number(gr.theta || 0),
-          iv: ivVal > 3 ? ivVal / 100 : ivVal,
-          vol: r.day?.volume != null ? Number(r.day.volume) : null,
-          oi: r.open_interest != null ? Number(r.open_interest) : null,
-          umode: 'realtime_opra',
-        });
-      }
-      return { fetchedAt: nowMs, source: 'LIVE OPRA · Massive', isRealTime: true, contracts };
-    }
-
-    // --- Provider 4: ThetaData Local Terminal (http://127.0.0.1:25510) ---
-    async function fetchThetaDataChain(sym, baseUrl) {
-      const root = (baseUrl || 'http://127.0.0.1:25510').replace(/\/+$/, '');
-      const url = `${root}/v2/bulk_snapshot/option/greeks?root=${encodeURIComponent(sym)}&exp=0`;
-      const res = await fetchWithTimeout(url, {}, 7000);
-      if (!res.ok) throw new Error(`ThetaData HTTP ${res.status}`);
-      const d = await res.json();
-      const fmt = d?.header?.format || [];
-      const rows = Array.isArray(d?.response) ? d.response : [];
-      const idxOf = (k) => fmt.indexOf(k);
-      const iBid = idxOf('bid'), iAsk = idxOf('ask'), iDelta = idxOf('delta'), iTheta = idxOf('theta'), iIv = idxOf('implied_vol');
-      const nowMs = Date.now();
-      const contracts = [];
-      for (const item of rows) {
-        const c = item.contract || {};
-        if (String(c.right || '').toUpperCase() !== 'C') continue;
-        const expInt = Number(c.expiration);
-        const strike = Number(c.strike) / 1000; // ThetaData strikes are in thousandths
-        if (!expInt || !(strike > 0)) continue;
-        const expMs = parseExpIntToUtcMs(expInt);
-        const dte = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
-        if (dte < 1 || dte > 22) continue;
-        const tick = Array.isArray(item.ticks?.[0]) ? item.ticks[0] : [];
-        const b = iBid >= 0 ? Number(tick[iBid] || 0) : 0;
-        const a = iAsk >= 0 ? Number(tick[iAsk] || b) : b;
-        const mid = b > 0 && a > 0 ? (b + a) / 2 : b;
-        const ivVal = iIv >= 0 ? Number(tick[iIv] || 0.35) : 0.35;
-        contracts.push({
-          osi: `${sym}${expInt}C${strike}`,
-          strike, exp: expInt, expMs, dte,
-          bid: b, ask: a, opraMid: mid,
-          opraDelta: iDelta >= 0 ? Math.abs(Number(tick[iDelta] || 0)) : 0,
-          gamma: 0,
-          opraTheta: iTheta >= 0 ? Number(tick[iTheta] || 0) : 0,
-          iv: ivVal > 3 ? ivVal / 100 : ivVal,
-          vol: null, oi: null,
-          umode: 'realtime_opra',
-        });
-      }
-      return { fetchedAt: nowMs, source: 'LIVE OPRA · ThetaData', isRealTime: true, contracts };
-    }
-
-    // --- Free Fallback: TradingView OPRA (15m delayed) + Live BSM Repricing ---
-    async function fetchTvChainForSymbol(sym) {
+    // Temporary Fallback ONLY while Public.com brokerage account is pending approval
+    async function fetchTvFallbackChain(sym) {
       const exchanges = ['NASDAQ', 'NYSE'];
       for (const ex of exchanges) {
         const body = JSON.stringify({
@@ -5504,99 +5352,69 @@
             umode: umode || 'delayed_streaming_900',
           });
         }
-        return { fetchedAt: nowMs, source: 'OPRA 15m + Live BSM', isRealTime: false, contracts };
+        return { fetchedAt: nowMs, source: 'PUBLIC PENDING · 15m FALLBACK', isRealTime: false, contracts };
       }
-      return { fetchedAt: Date.now(), source: 'OPRA 15m + Live BSM', isRealTime: false, contracts: [] };
-    }
-
-    // --- Fidelity Active Trader Pro (ATP) Live Option Chain CSV Importer ($0) ---
-    function parseFidelityAtpCsv(text) {
-      const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const bySym = {};
-      const nowMs = Date.now();
-      const occRe = /(?:-)?([A-Z]{1,5})(\d{2})(\d{2})(\d{2})C(\d+(?:\.\d+)?)/;
-      for (const line of lines) {
-        const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
-        const m = line.match(occRe);
-        if (!m) continue;
-        const sym = m[1];
-        const expInt = (2000 + parseInt(m[2], 10)) * 10000 + parseInt(m[3], 10) * 100 + parseInt(m[4], 10);
-        const strike = parseFloat(m[5]);
-        const nums = cols.map(x => parseFloat(x.replace(/[$,%]/g, ''))).filter(n => isFinite(n));
-        // Best-effort locate bid/ask from Fidelity ATP export columns
-        const bid = nums.find(n => n > 0 && n < strike * 0.5) || 0;
-        const ask = nums.find((n, idx) => idx > 0 && n >= bid && n < strike * 0.5) || bid;
-        const mid = bid > 0 && ask > 0 ? (bid + ask) / 2 : bid;
-        const expMs = parseExpIntToUtcMs(expInt);
-        const dte = Math.max(1, Math.ceil((expMs - nowMs) / 86400000));
-        if (!bySym[sym]) bySym[sym] = [];
-        bySym[sym].push({
-          osi: `${sym}${expInt}C${strike}`, strike, exp: expInt, expMs, dte,
-          bid, ask, opraMid: mid, opraDelta: 0, gamma: 0, opraTheta: 0, iv: 0.35, vol: null, oi: null, umode: 'fidelity_atp_csv',
-        });
-      }
-      let imported = 0;
-      for (const [sym, contracts] of Object.entries(bySym)) {
-        optState.chains[sym] = { fetchedAt: nowMs, source: 'LIVE OPRA · Fidelity ATP CSV', isRealTime: true, contracts };
-        imported += contracts.length;
-      }
-      return imported;
+      return { fetchedAt: Date.now(), source: 'PUBLIC PENDING · 15m FALLBACK', isRealTime: false, contracts: [] };
     }
 
     function getActivePollIntervalMs() {
       const win = getNySessionWindow();
-      const isLiveVendor = optState.provider !== 'tv_bsm' && (optState.apiKey || optState.provider === 'thetadata');
-      if (!isLiveVendor) return 45000;
-      if (optState.pollMode !== 'auto') return Math.max(3, parseInt(optState.pollMode, 10) || 10) * 1000;
-      if (!win.isRth) return 60000;
-      // Opening bell & prime window (9:30–10:45 AM ET): maximum safe real-time cadence
-      if (optState.provider === 'public') return win.isBellBurst ? 4000 : 10000; // 10 req/s Public limit: 4s bell burst is silky-fast
-      if (optState.provider === 'tradytics') return win.isBellBurst ? 22000 : 30000; // safely <= 10 req/min on Plus for 3 tickers
-      return win.isBellBurst ? 5000 : 12000;
+      if (!win.isActiveWindow) return Infinity; // Strictly paused outside 9:00 AM – 5:00 PM ET (0 Worker calls!)
+      if (optState.publicStatus !== 'live') return 45000;
+      if (optState.pollMode !== 'auto') return Math.max(3, parseInt(optState.pollMode, 10) || 6) * 1000;
+      if (!win.isRth) return 30000; // 9:00–9:30 AM & 4:00–5:00 PM ET light settle
+      return win.isBellBurst ? 3000 : 6000; // 3s open-bell burst (9:30–10:45 AM ET), 6s regular hours (~14.5k/100k Cloudflare free cap)
     }
 
     function scheduleOptPollLoop() {
       if (optState.pollTimer) clearInterval(optState.pollTimer);
       optState.pollTimer = setInterval(() => {
         if (document.hidden) return;
+        const win = getNySessionWindow();
+        if (!win.isActiveWindow) return; // Zero background Worker traffic outside 9:00 AM – 5:00 PM ET
+        if (optState.publicStatus !== 'live' && (Date.now() - optState.lastHealthAt) >= 120000) {
+          checkPublicHealth(false);
+        }
         if (st.tab === 'calls' || optState.positions.length > 0 || optState.alertsOn) {
           ensureOptionsScan(false);
         }
-      }, 4000);
+      }, 1500);
     }
 
     async function ensureOptionsScan(force = false) {
       if (optState.fetching) return;
       const { eligible } = getEligibleHoldings();
       if (!eligible.length) return;
+      if (optState.publicStatus === 'checking') {
+        await checkPublicHealth(false);
+      }
       const now = Date.now();
       const ttl = getActivePollIntervalMs();
-      const stale = force || eligible.some(h => !optState.chains[h.symbol] || (now - optState.chains[h.symbol].fetchedAt) >= ttl);
+      // Outside 9–5 ET: allow 1 initial snapshot if cache is empty, or manual force; never background-poll
+      const stale = force || eligible.some(h => !optState.chains[h.symbol] || (isFinite(ttl) && (now - optState.chains[h.symbol].fetchedAt) >= ttl));
       if (!stale) return;
 
       optState.fetching = true;
-      optState.lastError = '';
       const scanBtn = document.getElementById('ccScanNowBtn');
       if (scanBtn) scanBtn.textContent = 'Scanning…';
-      const prov = optState.provider;
-      const key = optState.apiKey;
-      const useLive = prov !== 'tv_bsm' && (key || prov === 'thetadata');
 
       try {
-        await Promise.all(eligible.map(async (h) => {
+        // 150ms stagger across tickers guarantees smooth pacing under Public's 10 req/sec limit
+        await Promise.all(eligible.map(async (h, idx) => {
+          if (idx > 0 && optState.publicStatus === 'live') {
+            await new Promise(r => setTimeout(r, idx * 150));
+          }
           try {
-            if (useLive) {
-              if (prov === 'public') optState.chains[h.symbol] = await fetchPublicRelayChain(h.symbol, key, optState.relayToken);
-              else if (prov === 'tradytics') optState.chains[h.symbol] = await fetchTradyticsChain(h.symbol, key);
-              else if (prov === 'marketdata') optState.chains[h.symbol] = await fetchMarketDataChain(h.symbol, key);
-              else if (prov === 'massive') optState.chains[h.symbol] = await fetchMassiveChain(h.symbol, key);
-              else if (prov === 'thetadata') optState.chains[h.symbol] = await fetchThetaDataChain(h.symbol, key);
+            if (optState.publicStatus === 'live') {
+              optState.chains[h.symbol] = await fetchPublicRelayChain(h.symbol);
+              optState.lastError = '';
             } else {
-              optState.chains[h.symbol] = await fetchTvChainForSymbol(h.symbol);
+              optState.chains[h.symbol] = await fetchTvFallbackChain(h.symbol);
             }
           } catch (e) {
-            // Strict Real-Time Integrity: never disguise a failed live OPRA call as a silent delayed estimate!
-            optState.lastError = `${OPT_PROVIDER_LABELS[prov] || prov}: ${e.message || 'error'}`;
+            if (optState.publicStatus === 'live') {
+              optState.lastError = `Public.com: ${e.message || 'error'}`;
+            }
           }
         }));
       } finally {
@@ -5618,7 +5436,6 @@
         if (c.strike <= S * 1.01) continue;
         const T = Math.max(1 / (365 * 24), (c.expMs - nowMs) / (365 * 86400000));
         const bsm = bsmCall(S, c.strike, T, c.iv);
-        // When Live OPRA is connected, use RAW OPRA bid/ask/mid/delta/theta directly (zero price estimation!)
         const isRawRt = !!chain.isRealTime;
         const liveDelta = (isRawRt && c.opraDelta > 0) ? c.opraDelta : bsm.delta;
         if (liveDelta < prof.minDelta || liveDelta > prof.maxDelta) continue;
@@ -5678,7 +5495,7 @@
       const { eligible } = getEligibleHoldings();
       const { items } = enriched();
       const bySym = new Map(items.map(x => [x.symbol, x]));
-      let hasHotSignal = false;
+      let hasHotSignal = optState.publicStatus === 'live' && !!optState.alertedKeys['public_activated'];
 
       for (const p of optState.positions) {
         const h = bySym.get(p.sym);
@@ -5760,23 +5577,29 @@
       const wp = document.getElementById('ccWindowPill');
       wp.textContent = win.pill;
       wp.className = 'cc-pill mono ' + (win.tone === 'prime' ? 'up' : (win.tone === 'warn' ? 'warn' : ''));
-      document.getElementById('ccWindowNote').textContent = optState.lastError
-        ? `Live OPRA feed error (${optState.lastError}) — check your API key in Real-Time OPRA Feed Settings below.`
-        : win.note;
 
-      const rtChain = eligible.map(h => optState.chains[h.symbol]).find(c => c?.isRealTime);
+      const isLive = optState.publicStatus === 'live';
+      const isPending = optState.publicStatus === 'pending';
+      document.getElementById('ccWindowNote').textContent = optState.lastError
+        ? `Public.com Relay error (${optState.lastError}) — check your Worker below.`
+        : isPending
+          ? 'Public.com brokerage account pending approval (API key verified) — auto-checking every 2m and switching to live OPRA automatically once approved.'
+          : win.note;
+
       const fp = document.getElementById('ccFeedPill');
-      fp.textContent = rtChain ? rtChain.source : 'DELAYED 15m + BSM ESTIMATE';
-      fp.className = 'cc-pill mono ' + (rtChain ? 'up' : 'warn');
+      fp.textContent = isLive ? 'LIVE OPRA · Public.com' : (isPending ? 'PUBLIC PENDING · 15m FALLBACK' : 'CHECKING PUBLIC.COM…');
+      fp.className = 'cc-pill mono ' + (isLive ? 'up' : (isPending ? 'warn' : 'info'));
+
       const pb = document.getElementById('ccProviderBadge');
-      if (pb) pb.textContent = (rtChain ? `${rtChain.source} ▾` : 'Connect Live OPRA ▾');
+      if (pb) pb.textContent = isLive ? 'LIVE OPRA · Public.com ▾' : (isPending ? 'Pending Approval (Auto-Checking) ▾' : 'Public.com Worker ▾');
 
       const latestQuoteTs = Math.max(0, ...eligible.map(h => optState.chains[h.symbol]?.quoteTs || 0));
       const latestFetch = Math.max(0, ...eligible.map(h => optState.chains[h.symbol]?.fetchedAt || 0));
       const dispTs = latestQuoteTs || latestFetch;
-      const cadenceSec = Math.round(getActivePollIntervalMs() / 1000);
+      const pollMs = getActivePollIntervalMs();
+      const cadenceLbl = isFinite(pollMs) ? `${Math.round(pollMs / 1000)}s poll` : 'Paused (9–5 ET)';
       document.getElementById('ccSyncMeta').textContent = dispTs
-        ? `${latestQuoteTs ? 'Tape' : 'OPRA'} ${new Date(dispTs).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · ${cadenceSec}s poll`
+        ? `${latestQuoteTs ? 'Tape' : 'OPRA'} ${new Date(dispTs).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })} · ${cadenceLbl}`
         : 'Scanning…';
 
       // Tracked Short Call Positions
@@ -5934,7 +5757,7 @@
       }
     }
 
-    // Wire Calls Tab UI Controls
+    // Wire Calls Tab Controls
     document.getElementById('ccProfileBar')?.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-ccprof]');
       if (!btn) return;
@@ -5943,7 +5766,10 @@
       evaluateOptionsAlerts();
       renderCallsTab();
     });
-    document.getElementById('ccScanNowBtn')?.addEventListener('click', () => ensureOptionsScan(true));
+    document.getElementById('ccScanNowBtn')?.addEventListener('click', async () => {
+      if (optState.publicStatus !== 'live') await checkPublicHealth(false);
+      ensureOptionsScan(true);
+    });
     document.getElementById('ccAlertBtn')?.addEventListener('click', async () => {
       if (!optState.alertsOn && typeof Notification !== 'undefined' && Notification.permission === 'default') {
         try { await Notification.requestPermission(); } catch (_) {}
@@ -5951,59 +5777,28 @@
       optState.alertsOn = !optState.alertsOn;
       saveOptState();
       renderCallsTab();
-      showToast(optState.alertsOn ? 'Options alerts enabled' : 'Options alerts muted');
+      showToast(optState.alertsOn ? 'Options & activation alerts enabled' : 'Options alerts muted');
     });
-    document.getElementById('ccProviderSel')?.addEventListener('change', syncProviderInputUi);
-    document.getElementById('ccTestConnBtn')?.addEventListener('click', async () => {
-      const base = (document.getElementById('ccApiKeyInp')?.value || '').trim().replace(/\/+$/, '');
-      const rtok = (document.getElementById('ccRelayTokenInp')?.value || '').trim();
-      const msgEl = document.getElementById('ccHealthMsg');
-      if (!/^https?:\/\//i.test(base)) { showToast('Enter your https://...workers.dev URL first'); return; }
-      if (msgEl) { msgEl.style.display = ''; msgEl.className = 'mono muted'; msgEl.textContent = 'Testing Public.com relay…'; }
-      try {
-        const headers = rtok ? { 'X-Public-Secret': rtok, 'X-Relay-Token': rtok } : {};
-        const res = await fetchWithTimeout(`${base}/health`, { headers }, 8000);
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok || !d.ok) throw new Error(d.error || `HTTP ${res.status}`);
-        const okTxt = `✓ Connected to Public.com (${d.accountType || 'BROKERAGE'} · Options: ${d.optionsLevel || 'OPEN'} · ${d.latencyMs || '?'}ms)`;
-        if (msgEl) { msgEl.className = 'mono up'; msgEl.textContent = okTxt; }
-        showToast(okTxt);
-      } catch (e) {
-        const errTxt = `✗ Relay check failed: ${e.message || 'unreachable'}`;
-        if (msgEl) { msgEl.className = 'mono down'; msgEl.textContent = errTxt; }
-        showToast(errTxt);
-      }
+    document.getElementById('ccTestConnBtn')?.addEventListener('click', () => {
+      const u = (document.getElementById('ccApiKeyInp')?.value || '').trim();
+      const rt = (document.getElementById('ccRelayTokenInp')?.value || '').trim();
+      optState.workerUrl = u || DEFAULT_PUBLIC_WORKER;
+      optState.relayToken = rt;
+      saveOptState();
+      checkPublicHealth(true);
     });
-    document.getElementById('ccSaveTokenBtn')?.addEventListener('click', () => {
-      const prov = document.getElementById('ccProviderSel')?.value || 'tv_bsm';
-      const key = (document.getElementById('ccApiKeyInp')?.value || '').trim();
-      const rtok = (document.getElementById('ccRelayTokenInp')?.value || '').trim();
-      const pollMode = document.getElementById('ccPollSel')?.value || 'auto';
-      if (prov !== 'tv_bsm' && prov !== 'thetadata' && !key) {
-        showToast(prov === 'public' ? 'Paste your Cloudflare Worker URL first' : 'Paste an API key for the selected Live OPRA vendor');
-        return;
-      }
-      optState.provider = prov;
-      optState.apiKey = key;
-      optState.relayToken = rtok;
-      optState.pollMode = pollMode;
+    document.getElementById('ccSaveTokenBtn')?.addEventListener('click', async () => {
+      const u = (document.getElementById('ccApiKeyInp')?.value || '').trim();
+      const rt = (document.getElementById('ccRelayTokenInp')?.value || '').trim();
+      const pm = document.getElementById('ccPollSel')?.value || 'auto';
+      optState.workerUrl = u || DEFAULT_PUBLIC_WORKER;
+      optState.relayToken = rt;
+      optState.pollMode = pm;
       optState.chains = {};
       saveOptState();
       scheduleOptPollLoop();
+      await checkPublicHealth(true);
       ensureOptionsScan(true);
-      showToast(`Connected: ${OPT_PROVIDER_LABELS[prov] || prov}`);
-    });
-    document.getElementById('ccCsvInp')?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const n = parseFidelityAtpCsv(reader.result);
-        renderCallsTab();
-        showToast(n > 0 ? `Imported ${n} live Fidelity ATP contracts` : 'No OCC call rows found in CSV');
-      };
-      reader.readAsText(file);
-      e.target.value = '';
     });
     document.getElementById('view-calls')?.addEventListener('click', (e) => {
       const trk = e.target.closest('button[data-cc-track]');
