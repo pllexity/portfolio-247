@@ -29,12 +29,12 @@ const ALLOWED_ORIGINS = new Set([
 
 // Per-ticker backtested High-Confidence Playbooks (3Y comparables + 2Y daily + 60D 15m, 60% gain buy-back)
 const PLAYBOOKS = {
-  SPCX: { minDte: 3, maxDte: 9,  minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 570, winEnd: 630, btcPct: 0.60, keepCi: '87.5–100%' },
-  GOOG: { minDte: 3, maxDte: 9,  minDelta: 0.045, maxDelta: 0.075, minGreenPct: 0.5, winStart: 570, winEnd: 630, btcPct: 0.60, keepCi: '93.0–99.4%' },
-  TSLA: { minDte: 3, maxDte: 10, minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 570, winEnd: 660, btcPct: 0.60, keepCi: '91.1–98.9%' },
+  SPCX: { minDte: 3, maxDte: 11, minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 570, winEnd: 630, btcPct: 0.60, keepCi: '87.5–100%' },
+  GOOG: { minDte: 3, maxDte: 11, minDelta: 0.045, maxDelta: 0.075, minGreenPct: 0.5, winStart: 570, winEnd: 630, btcPct: 0.60, keepCi: '93.0–99.4%' },
+  TSLA: { minDte: 3, maxDte: 11, minDelta: 0.040, maxDelta: 0.070, minGreenPct: 1.0, winStart: 570, winEnd: 660, btcPct: 0.60, keepCi: '91.1–98.9%' },
 };
 
-// Official 2026-12-30 & 2027 Macro (FOMC, Minutes, CPI, PCE) + Earnings Blackout Dates (ET)
+// Official 2027 Macro (FOMC Rate Decisions & Pressers, CPI, PCE) + Earnings Blackout Dates (ET) — Fed Minutes excluded
 const WORKER_BLACKOUTS = [
   { d: '2027-01-13', s: 'ALL' }, { d: '2027-01-19', s: 'SPCX' },
   { d: '2027-01-27', s: 'ALL' }, { d: '2027-01-28', s: 'ALL' }, { d: '2027-02-02', s: 'GOOG' },
@@ -45,11 +45,11 @@ const WORKER_BLACKOUTS = [
   { d: '2027-05-12', s: 'ALL' }, { d: '2027-05-28', s: 'ALL' },
   { d: '2027-06-09', s: 'ALL' }, { d: '2027-06-10', s: 'ALL' }, { d: '2027-06-25', s: 'ALL' },
   { d: '2027-07-14', s: 'ALL' }, { d: '2027-07-28', s: 'ALL' },
-  { d: '2027-07-30', s: 'ALL' }, { d: '2027-08-11', s: 'ALL' }, { d: '2027-08-18', s: 'ALL' },
+  { d: '2027-07-30', s: 'ALL' }, { d: '2027-08-11', s: 'ALL' },
   { d: '2027-08-27', s: 'ALL' }, { d: '2027-09-14', s: 'ALL' }, { d: '2027-09-15', s: 'ALL' },
   { d: '2027-09-30', s: 'ALL' }, { d: '2027-10-13', s: 'ALL' },
   { d: '2027-10-28', s: 'ALL' }, { d: '2027-11-10', s: 'ALL' },
-  { d: '2027-11-17', s: 'ALL' }, { d: '2027-11-24', s: 'ALL' }, { d: '2027-12-08', s: 'ALL' },
+  { d: '2027-11-17', s: 'ALL' }, { d: '2027-11-24', s: 'ALL' },
   { d: '2027-12-10', s: 'ALL' }, { d: '2027-12-23', s: 'ALL' },
 ];
 function hasWorkerBlackout(sym, startIso, endIso) {
