@@ -53,6 +53,7 @@ def post_json(url, payload, timeout=15):
 # Split-adjusted SpaceX funding rounds & tender offers (post 10:1 Feb 2022 + 5:1 May 4, 2026 splits)
 # Sources: SpaceX Form S-1 (May 2026), SEC Form D filings, Bloomberg/CNBC/Reuters, Nasdaq IPO (Jun 12, 2026)
 SPACEX_FUNDING_ROUNDS = [
+    ("2019-05-31", 4.28, "$33.3B", "Equity Round"),
     ("2020-02-20", 4.40, "$36B", "Series M"),
     ("2020-08-18", 5.40, "$46B", "Series N"),
     ("2021-02-16", 8.40, "$74B", "Equity Round"),
@@ -69,8 +70,8 @@ SPACEX_FUNDING_ROUNDS = [
     ("2026-06-11", 135.00, "$1.77T", "IPO Pricing"),
 ]
 
-ALL_TIME_START = "2020-03-15"
-SPACEX_PRE_IPO_NASDAQ_BETA = 2.0
+ALL_TIME_START = "2020-01-01"
+SPACEX_PRE_IPO_NASDAQ_BETA = 2.5
 
 
 def _iso_to_ord(iso):
@@ -103,7 +104,7 @@ def _interp_log_curve(pts, ord_t):
 def interpolate_spacex_price(iso_date, ixic_val=None, ixic_pts=None, beta=SPACEX_PRE_IPO_NASDAQ_BETA):
     """
     Simulate pre-IPO SpaceX split-adjusted price between official funding rounds using a
-    detrended Nasdaq Composite (^IXIC) log-bridge scaled by `beta` (2.0x Nasdaq volatility).
+    detrended Nasdaq Composite (^IXIC) log-bridge scaled by `beta` (2.5x Nasdaq volatility).
     Hits every funding round price exactly on round dates and transitions cleanly into IPO.
     """
     t = _iso_to_ord(iso_date)
@@ -124,14 +125,14 @@ def interpolate_spacex_price(iso_date, ixic_val=None, ixic_pts=None, beta=SPACEX
                 l1 = _interp_log_curve(ixic_pts, t1)
                 if l_cur is not None and l0 is not None and l1 is not None:
                     dev = l_cur - (l0 + (l1 - l0) * frac)
-                    mult = math.exp(max(-1.2, min(1.2, beta * dev)))
+                    mult = math.exp(max(-1.4, min(1.4, beta * dev)))
                     return round(max(0.5, p_base * mult), 2)
             return round(p_base, 2)
     return pts[-1][1]
 
 
 def fetch_ixic_series(rng, interval):
-    """Fetch Nasdaq Composite (^IXIC) bars for pre-IPO SpaceX 2x volatility bridge."""
+    """Fetch Nasdaq Composite (^IXIC) bars for pre-IPO SpaceX 2.5x volatility bridge."""
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?range={rng}&interval={interval}"
     res = fetch_json(url)["chart"]["result"][0]
     ts = res.get("timestamp") or []
@@ -146,7 +147,7 @@ def fetch_ixic_series(rng, interval):
                 y, m, day = map(int, d.split("-"))
                 fri = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
                 pts.append((_iso_to_ord(fri), math.log(val)))
-                if d == "2020-03-09":
+                if d == "2019-12-30":
                     by_bar[ALL_TIME_START] = val
                 elif d >= ALL_TIME_START:
                     by_bar[d] = val
@@ -166,8 +167,8 @@ def fetch_yf_all_weekly(sym):
     for t, c in zip(ts, closes):
         if c is not None and float(c) > 0:
             d = datetime.datetime.fromtimestamp(int(t), NY_TZ).strftime("%Y-%m-%d")
-            # Week of 2020-03-09 holds Friday 2020-03-13 close -> exact value as of Sunday 2020-03-15
-            if d == "2020-03-09":
+            # Week of 2019-12-30 spans Dec 30 - Jan 3 -> exact opening week of Jan 1, 2020
+            if d == "2019-12-30":
                 by_date[ALL_TIME_START] = round(float(c), 2)
             elif d >= ALL_TIME_START:
                 by_date[d] = round(float(c), 2)
@@ -475,7 +476,7 @@ def main():
                 eval_d = d
                 if is_weekly:
                     if d == ALL_TIME_START:
-                        eval_d = "2020-03-13"
+                        eval_d = "2020-01-03"
                     else:
                         y, m, day = map(int, d.split("-"))
                         eval_d = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
