@@ -71,8 +71,11 @@ SPACEX_FUNDING_ROUNDS = [
 ]
 
 ALL_TIME_START = "2020-01-01"
+IPO_ANCHOR_DATE = "2026-06-08"
 SPACEX_PRE_IPO_NASDAQ_BETA = 2.5
 SPACEX_PRE_IPO_STEP_MULT = 1.66
+# Smooth pre-IPO portfolio ramp so total equity begins near ~$25k on Jan 1, 2020 and reaches 1.0x by IPO
+PORT_PRE_IPO_START_SCALE = 0.249
 # Private SpaceX funding/tender rounds between ALL_TIME_START and IPO (excludes xAI stock merger & IPO)
 SPACEX_RAISE_DATES = [
     d for d, _, _, lbl in SPACEX_FUNDING_ROUNDS
@@ -533,18 +536,52 @@ def main():
             ),
         }
 
+    raise_ords = [_iso_to_ord(r) for r in SPACEX_RAISE_DATES]
+    t_all_start = _iso_to_ord(ALL_TIME_START)
+    t_ipo_anchor = _iso_to_ord(IPO_ANCHOR_DATE)
+
+    def _eval_date_str(d, is_weekly):
+        if not is_weekly:
+            return d
+        if d == ALL_TIME_START:
+            return "2020-01-03"
+        y, m, day = map(int, d.split("-"))
+        return (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
+
     def build_spcx_scale_series(date_list, is_weekly=False):
+        """Smooth continuous +66%/round pre-IPO SpaceX sizing curve (zero cliff jumps, 1.0x from Dec 2025 -> IPO/today)."""
         out = []
+        n_rounds = len(raise_ords)
         for d in date_list:
-            eval_d = d
-            if is_weekly:
-                if d == ALL_TIME_START:
-                    eval_d = "2020-01-03"
-                else:
-                    y, m, day = map(int, d.split("-"))
-                    eval_d = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
-            rem = sum(1 for r in SPACEX_RAISE_DATES if r > eval_d)
-            out.append(1 if rem == 0 else round(SPACEX_PRE_IPO_STEP_MULT ** (-rem), 5))
+            t = _iso_to_ord(_eval_date_str(d, is_weekly))
+            if t >= raise_ords[-1]:
+                out.append(1)
+            elif t <= raise_ords[0]:
+                pre_frac = min(1.0, max(0.0, (raise_ords[0] - t) / 180.0))
+                rem = (n_rounds - 1) + pre_frac
+                out.append(round(SPACEX_PRE_IPO_STEP_MULT ** (-rem), 5))
+            else:
+                rem = 0.0
+                for i in range(n_rounds - 1):
+                    if raise_ords[i] <= t <= raise_ords[i + 1]:
+                        u = (t - raise_ords[i]) / max(1, raise_ords[i + 1] - raise_ords[i])
+                        rem = (n_rounds - 1 - i) - u
+                        break
+                out.append(1 if rem <= 1e-6 else round(SPACEX_PRE_IPO_STEP_MULT ** (-rem), 5))
+        return out
+
+    def build_port_scale_series(date_list, is_weekly=False):
+        """Smooth pre-IPO contribution ramp for non-SpaceX holdings (starts ~25% on Jan 1, 2020 -> 1.0x at IPO)."""
+        out = []
+        span = max(1, t_ipo_anchor - t_all_start)
+        for d in date_list:
+            t = _iso_to_ord(_eval_date_str(d, is_weekly))
+            if t >= t_ipo_anchor:
+                out.append(1)
+            else:
+                u = max(0.0, min(1.0, (t - t_all_start) / span))
+                sc = PORT_PRE_IPO_START_SCALE * ((1.0 / PORT_PRE_IPO_START_SCALE) ** u)
+                out.append(round(sc, 4))
         return out
 
     bp_dates = sorted(fetched["BPTRX"]["byDate"].keys())[-10:]
@@ -595,9 +632,11 @@ def main():
             ),
         },
         "spcxScale1y": build_spcx_scale_series(dates1y, is_weekly=False),
+        "portScale1y": build_port_scale_series(dates1y, is_weekly=False),
         "datesAll": dates_all,
         "sAll": s_all,
         "spcxScaleAll": build_spcx_scale_series(dates_all, is_weekly=True),
+        "portScaleAll": build_port_scale_series(dates_all, is_weekly=True),
     }
 
     OUT.write_text(json.dumps(anchor, separators=(",", ":")), encoding="utf-8")
