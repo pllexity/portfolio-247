@@ -49,6 +49,58 @@ def post_json(url, payload, timeout=15):
     return request_with_retry(req, timeout=timeout)
 
 
+# Split-adjusted SpaceX funding rounds & tender offers (post 10:1 Feb 2022 + 5:1 May 4, 2026 splits)
+# Sources: SpaceX Form S-1 (May 2026), SEC Form D filings, Bloomberg/CNBC/Reuters, Nasdaq IPO (Jun 12, 2026)
+SPACEX_FUNDING_ROUNDS = [
+    ("2021-10-08", 11.20, "$100B", "Secondary Sale"),
+    ("2022-05-15", 14.00, "$127B", "Equity Round"),
+    ("2023-01-03", 15.40, "$137B", "Equity Round"),
+    ("2023-07-13", 16.20, "$150B", "Tender Offer"),
+    ("2023-12-13", 19.40, "$180B", "Tender Offer"),
+    ("2024-06-27", 22.40, "$210B", "Tender Offer"),
+    ("2024-12-11", 37.00, "$350B", "Tender + Buyback"),
+    ("2025-07-08", 42.40, "$400B", "Share Sale"),
+    ("2025-12-13", 84.20, "$800B", "Tender Offer"),
+    ("2026-02-02", 105.32, "$1.25T", "xAI Merger"),
+    ("2026-06-11", 135.00, "$1.77T", "IPO Pricing"),
+]
+
+
+def _iso_to_ord(iso):
+    y, m, d = map(int, iso.split("-"))
+    return datetime.date(y, m, d).toordinal()
+
+
+def interpolate_spacex_price(iso_date):
+    """Linearly interpolate split-adjusted SpaceX share price between funding rounds."""
+    t = _iso_to_ord(iso_date)
+    pts = [(_iso_to_ord(d), px) for d, px, _, _ in SPACEX_FUNDING_ROUNDS]
+    if t <= pts[0][0]:
+        return pts[0][1]
+    if t >= pts[-1][0]:
+        return pts[-1][1]
+    for i in range(len(pts) - 1):
+        t0, p0 = pts[i]
+        t1, p1 = pts[i + 1]
+        if t0 <= t <= t1:
+            frac = (t - t0) / max(1, t1 - t0)
+            return round(p0 + (p1 - p0) * frac, 2)
+    return pts[-1][1]
+
+
+def fetch_yf_5y_weekly(sym):
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5y&interval=1wk"
+    res = fetch_json(url)["chart"]["result"][0]
+    ts = res.get("timestamp") or []
+    closes = res["indicators"]["quote"][0].get("close") or []
+    by_date = {}
+    for t, c in zip(ts, closes):
+        if c is not None and float(c) > 0:
+            d = datetime.datetime.fromtimestamp(int(t), NY_TZ).strftime("%Y-%m-%d")
+            by_date[d] = round(float(c), 2)
+    return by_date
+
+
 def fetch_yf_1y(sym):
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d"
     res = fetch_json(url)["chart"]["result"][0]
@@ -311,16 +363,72 @@ def main():
     else:
         dates1y = all_dates
 
-    def align_series(by_date, fallback):
+    def align_series(by_date, fallback, date_list=None):
+        dl = date_list if date_list is not None else dates1y
         keys = sorted(by_date.keys())
         first_v = by_date[keys[0]] if keys else fallback
         out = []
         last_v = first_v
-        for d in dates1y:
-            if d in by_date:
-                last_v = by_date[d]
+        idx = 0
+        for d in dl:
+            while idx < len(keys) and keys[idx] <= d:
+                last_v = by_date[keys[idx]]
+                idx += 1
             out.append(last_v)
         return out
+
+    def align_spcx_series(by_date, date_list, is_weekly=False):
+        keys = sorted(by_date.keys())
+        first_pub = keys[0] if keys else "2026-06-12"
+        out = []
+        last_v = by_date[first_pub] if keys else fetched["SPCX"]["close"]
+        idx = 0
+        for d in date_list:
+            if d < first_pub:
+                # For Yahoo weekly bars (stamped Monday for Friday's close), evaluate at week-end Friday
+                eval_d = d
+                if is_weekly:
+                    y, m, day = map(int, d.split("-"))
+                    eval_d = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
+                    if eval_d > "2026-06-11":
+                        eval_d = "2026-06-11"
+                out.append(interpolate_spacex_price(eval_d))
+            else:
+                while idx < len(keys) and keys[idx] <= d:
+                    last_v = by_date[keys[idx]]
+                    idx += 1
+                out.append(last_v)
+        return out
+
+    # Build evergreen 5-year weekly history (rolling 5Y window automatically updated on every daily run)
+    yf5 = {}
+    for sym in ["GOOG", "LLY", "BPTRX", "TSLA", "SPCX"]:
+        try:
+            yf5[sym] = fetch_yf_5y_weekly(sym)
+            # Ensure latest official close is reflected on the final weekly bar
+            if fetched[sym]["lastDate"] and fetched[sym]["close"]:
+                yf5[sym][fetched[sym]["lastDate"]] = fetched[sym]["close"]
+        except Exception:
+            yf5[sym] = {}
+
+    dates5y = sorted(yf5["GOOG"].keys()) if yf5.get("GOOG") else (prior.get("dates5y") or [])
+    if dates5y and fetched["GOOG"]["lastDate"] and fetched["GOOG"]["lastDate"] > dates5y[-1]:
+        dates5y.append(fetched["GOOG"]["lastDate"])
+
+    s5y = prior.get("s5y") or {}
+    if dates5y:
+        s5y = {
+            "SPCX": align_spcx_series(yf5.get("SPCX") or fetched["SPCX"]["byDate"], dates5y, is_weekly=True),
+            "GOOG": align_series(yf5.get("GOOG") or fetched["GOOG"]["byDate"], goog_close, dates5y),
+            "LLY": align_series(yf5.get("LLY") or fetched["LLY"]["byDate"], fetched["LLY"]["close"], dates5y),
+            "BPTRX": align_series(yf5.get("BPTRX") or fetched["BPTRX"]["byDate"], bptrx_nav, dates5y),
+            "TSLA": align_series(yf5.get("TSLA") or fetched["TSLA"]["byDate"], fetched["TSLA"]["close"], dates5y),
+            "PEARL": (
+                align_series(pearl["byDate"], pearl["close"] or 1.51, dates5y)
+                if pearl["byDate"]
+                else (prior.get("s5y", {}).get("PEARL") or [pearl["close"] or 1.51] * len(dates5y))
+            ),
+        }
 
     bp_dates = sorted(fetched["BPTRX"]["byDate"].keys())[-10:]
     bptrx_recent = [[d, fetched["BPTRX"]["byDate"][d]] for d in bp_dates]
@@ -352,7 +460,7 @@ def main():
         "googBasisDate": fetched["GOOG"]["lastDate"],
         "dates1y": dates1y,
         "s1y": {
-            "SPCX": align_series(fetched["SPCX"]["byDate"], fetched["SPCX"]["close"]),
+            "SPCX": align_spcx_series(fetched["SPCX"]["byDate"], dates1y, is_weekly=False),
             "GOOG": align_series(fetched["GOOG"]["byDate"], goog_close),
             "LLY": align_series(fetched["LLY"]["byDate"], fetched["LLY"]["close"]),
             "BPTRX": align_series(fetched["BPTRX"]["byDate"], bptrx_nav),
@@ -363,13 +471,20 @@ def main():
                 else prior.get("s1y", {}).get("PEARL")
             ),
         },
+        "dates5y": dates5y,
+        "s5y": s5y,
+        "spacexRounds": [
+            {"date": d, "price": px, "val": val, "label": lbl}
+            for d, px, val, lbl in SPACEX_FUNDING_ROUNDS
+        ],
     }
 
     OUT.write_text(json.dumps(anchor, separators=(",", ":")), encoding="utf-8")
     print(
         f"Wrote {OUT} ({OUT.stat().st_size:,} bytes): "
         f"BPTRX={bptrx_nav} ({bptrx_date}), SPCX_anc={spcx_anchor}, TSLA_anc={tsla_anchor}, "
-        f"googBasis={goog_basis} (spot={goog_spot_ratio}, perp={goog_perp_ratio}, prev24h={goog_prev_basis})"
+        f"googBasis={goog_basis} (spot={goog_spot_ratio}, perp={goog_perp_ratio}, prev24h={goog_prev_basis}), "
+        f"dates5y={len(dates5y)}"
     )
 
 
