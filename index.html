@@ -6,7 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Port" />
-  <meta name="port-version" content="portfolio-v37" />
+  <meta name="port-version" content="portfolio-v38" />
+  <meta name="port-notes" content="Default All Time view (Jan 1, 2020) with 2.5x Nasdaq pre-IPO SpaceX vol; cleaner Live header; GOOG &amp; BPTRX auto-reconcile locked on; live update notes." />
   <title>Port</title>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -1282,11 +1283,11 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v37 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v38 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
-              <div class="muted" style="font-size:11.5px">Pulls any newly deployed updates right into your Home Screen app without re-saving it or losing your positions.</div>
+              <div id="mAppNotes" class="muted" style="font-size:11.5px;line-height:1.45"><span class="mono" style="color:var(--fg);font-weight:600">v38:</span> Default All Time view (Jan 1, 2020) with 2.5x Nasdaq pre-IPO SpaceX vol; cleaner Live header; GOOG &amp; BPTRX auto-reconcile locked on; live update notes.</div>
             </div>
 
             <div class="flex-row">
@@ -4440,6 +4441,7 @@
         ? new Date(st.lastSyncAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
         : 'Waiting…';
       renderWatchlistInto('mWatchlist');
+      checkRemoteReleaseNotes();
     }
 
     function updateHeaderStatus() {
@@ -5179,9 +5181,38 @@
       darkMq.addEventListener('change', () => { refreshThemeCache(); renderActiveTab(); });
     }
 
-    const APP_VERSION = 'portfolio-v37';
+    const APP_VERSION = 'portfolio-v38';
     let swReg = null;
     let updateToastShown = false;
+    let lastNotesCheckAt = 0;
+
+    async function checkRemoteReleaseNotes(force = false) {
+      if (!navigator.onLine) return;
+      const now = Date.now();
+      if (!force && (now - lastNotesCheckAt) < 30000) return;
+      lastNotesCheckAt = now;
+      try {
+        const res = await fetchWithTimeout(`./index.html?v=${now}`, { cache: 'no-store' }, 4500);
+        if (!res.ok) return;
+        const txt = await res.text();
+        const doc = new DOMParser().parseFromString(txt, 'text/html');
+        const remoteVer = doc.querySelector('meta[name="port-version"]')?.content?.trim() || '';
+        const remoteNotes = doc.querySelector('meta[name="port-notes"]')?.content?.trim() || '';
+        const el = document.getElementById('mAppNotes');
+        if (!el || !remoteVer || !remoteNotes) return;
+        if (remoteVer !== APP_VERSION) {
+          const shortVer = remoteVer.replace(/^portfolio-/, '');
+          el.textContent = '';
+          const tag = document.createElement('span');
+          tag.className = 'mono';
+          tag.style.color = 'var(--up)';
+          tag.style.fontWeight = '700';
+          tag.textContent = `New (${shortVer}): `;
+          el.appendChild(tag);
+          el.appendChild(document.createTextNode(remoteNotes));
+        }
+      } catch (e) {}
+    }
 
     async function forceReloadApp(btn = null) {
       if (btn) { btn.textContent = 'Updating…'; btn.disabled = true; }
@@ -5218,6 +5249,7 @@
           if (incomingVer && incomingVer !== APP_VERSION && !updateToastShown) {
             updateToastShown = true;
             const shortVer = incomingVer.replace(/^portfolio-/, '');
+            checkRemoteReleaseNotes(true);
             showToast(`Update ready (${shortVer}) · Tap to refresh`, () => forceReloadApp());
           }
         } else if (t === 'PORT_REFRESH_READY') {
