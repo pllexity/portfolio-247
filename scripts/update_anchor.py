@@ -72,7 +72,7 @@ SPACEX_FUNDING_ROUNDS = [
 
 ALL_TIME_START = "2020-01-01"
 SPACEX_PRE_IPO_NASDAQ_BETA = 2.5
-SPACEX_PRE_IPO_STEP_MULT = 1.25
+SPACEX_PRE_IPO_STEP_MULT = 1.66
 # Private SpaceX funding/tender rounds between ALL_TIME_START and IPO (excludes xAI stock merger & IPO)
 SPACEX_RAISE_DATES = [
     d for d, _, _, lbl in SPACEX_FUNDING_ROUNDS
@@ -544,7 +544,7 @@ def main():
                     y, m, day = map(int, d.split("-"))
                     eval_d = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
             rem = sum(1 for r in SPACEX_RAISE_DATES if r > eval_d)
-            out.append(1 if rem == 0 else round(SPACEX_PRE_IPO_STEP_MULT ** (-rem), 4))
+            out.append(1 if rem == 0 else round(SPACEX_PRE_IPO_STEP_MULT ** (-rem), 5))
         return out
 
     bp_dates = sorted(fetched["BPTRX"]["byDate"].keys())[-10:]
