@@ -9,6 +9,7 @@ Hardened, evergreen daily anchor & calibration job (zero personal share counts).
 """
 import datetime
 import json
+import math
 import pathlib
 import statistics
 import time
@@ -69,6 +70,7 @@ SPACEX_FUNDING_ROUNDS = [
 ]
 
 ALL_TIME_START = "2020-03-15"
+SPACEX_PRE_IPO_NASDAQ_BETA = 2.0
 
 
 def _iso_to_ord(iso):
@@ -76,8 +78,34 @@ def _iso_to_ord(iso):
     return datetime.date(y, m, d).toordinal()
 
 
-def interpolate_spacex_price(iso_date):
-    """Linearly interpolate split-adjusted SpaceX share price between funding rounds."""
+def _interp_log_curve(pts, ord_t):
+    """Linearly interpolate sorted (ordinal, ln(price)) points."""
+    if not pts:
+        return None
+    if ord_t <= pts[0][0]:
+        return pts[0][1]
+    if ord_t >= pts[-1][0]:
+        return pts[-1][1]
+    lo, hi = 0, len(pts) - 1
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if pts[mid][0] <= ord_t:
+            lo = mid
+        else:
+            hi = mid
+    t0, l0 = pts[lo]
+    t1, l1 = pts[hi]
+    if t1 == t0:
+        return l0
+    return l0 + (l1 - l0) * ((ord_t - t0) / (t1 - t0))
+
+
+def interpolate_spacex_price(iso_date, ixic_val=None, ixic_pts=None, beta=SPACEX_PRE_IPO_NASDAQ_BETA):
+    """
+    Simulate pre-IPO SpaceX split-adjusted price between official funding rounds using a
+    detrended Nasdaq Composite (^IXIC) log-bridge scaled by `beta` (2.0x Nasdaq volatility).
+    Hits every funding round price exactly on round dates and transitions cleanly into IPO.
+    """
     t = _iso_to_ord(iso_date)
     pts = [(_iso_to_ord(d), px) for d, px, _, _ in SPACEX_FUNDING_ROUNDS]
     if t <= pts[0][0]:
@@ -89,8 +117,44 @@ def interpolate_spacex_price(iso_date):
         t1, p1 = pts[i + 1]
         if t0 <= t <= t1:
             frac = (t - t0) / max(1, t1 - t0)
-            return round(p0 + (p1 - p0) * frac, 2)
+            p_base = p0 + (p1 - p0) * frac
+            if beta and ixic_pts:
+                l_cur = math.log(ixic_val) if (ixic_val and ixic_val > 0) else _interp_log_curve(ixic_pts, t)
+                l0 = _interp_log_curve(ixic_pts, t0)
+                l1 = _interp_log_curve(ixic_pts, t1)
+                if l_cur is not None and l0 is not None and l1 is not None:
+                    dev = l_cur - (l0 + (l1 - l0) * frac)
+                    mult = math.exp(max(-1.2, min(1.2, beta * dev)))
+                    return round(max(0.5, p_base * mult), 2)
+            return round(p_base, 2)
     return pts[-1][1]
+
+
+def fetch_ixic_series(rng, interval):
+    """Fetch Nasdaq Composite (^IXIC) bars for pre-IPO SpaceX 2x volatility bridge."""
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?range={rng}&interval={interval}"
+    res = fetch_json(url)["chart"]["result"][0]
+    ts = res.get("timestamp") or []
+    closes = res["indicators"]["quote"][0].get("close") or []
+    pts = []
+    by_bar = {}
+    for t, c in zip(ts, closes):
+        if c is not None and float(c) > 0:
+            d = datetime.datetime.fromtimestamp(int(t), NY_TZ).strftime("%Y-%m-%d")
+            val = float(c)
+            if interval == "1wk":
+                y, m, day = map(int, d.split("-"))
+                fri = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
+                pts.append((_iso_to_ord(fri), math.log(val)))
+                if d == "2020-03-09":
+                    by_bar[ALL_TIME_START] = val
+                elif d >= ALL_TIME_START:
+                    by_bar[d] = val
+            else:
+                pts.append((_iso_to_ord(d), math.log(val)))
+                by_bar[d] = val
+    pts.sort(key=lambda x: x[0])
+    return pts, by_bar
 
 
 def fetch_yf_all_weekly(sym):
@@ -386,7 +450,20 @@ def main():
             out.append(last_v)
         return out
 
-    def align_spcx_series(by_date, date_list, is_weekly=False):
+    try:
+        ixic_wk_pts, ixic_wk_bar = fetch_ixic_series("10y", "1wk")
+    except Exception:
+        ixic_wk_pts, ixic_wk_bar = [], {}
+
+    try:
+        ixic_1y_pts, ixic_1y_bar = fetch_ixic_series("1y", "1d")
+        if ixic_wk_pts and ixic_1y_pts:
+            first_1y_ord = ixic_1y_pts[0][0]
+            ixic_1y_pts = [p for p in ixic_wk_pts if p[0] < first_1y_ord] + ixic_1y_pts
+    except Exception:
+        ixic_1y_pts, ixic_1y_bar = ixic_wk_pts, ixic_wk_bar
+
+    def align_spcx_series(by_date, date_list, is_weekly=False, ixic_bar=None, ixic_pts=None):
         keys = sorted(by_date.keys())
         first_pub = keys[0] if keys else "2026-06-12"
         out = []
@@ -397,11 +474,15 @@ def main():
                 # For Yahoo weekly bars (stamped Monday for Friday's close), evaluate at week-end Friday
                 eval_d = d
                 if is_weekly:
-                    y, m, day = map(int, d.split("-"))
-                    eval_d = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
-                    if eval_d > "2026-06-11":
-                        eval_d = "2026-06-11"
-                out.append(interpolate_spacex_price(eval_d))
+                    if d == ALL_TIME_START:
+                        eval_d = "2020-03-13"
+                    else:
+                        y, m, day = map(int, d.split("-"))
+                        eval_d = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
+                        if eval_d > "2026-06-11":
+                            eval_d = "2026-06-11"
+                ixic_v = (ixic_bar or {}).get(d)
+                out.append(interpolate_spacex_price(eval_d, ixic_val=ixic_v, ixic_pts=ixic_pts))
             else:
                 while idx < len(keys) and keys[idx] <= d:
                     last_v = by_date[keys[idx]]
@@ -427,7 +508,13 @@ def main():
     s_all = prior.get("sAll") or {}
     if dates_all:
         s_all = {
-            "SPCX": align_spcx_series(yf_all.get("SPCX") or fetched["SPCX"]["byDate"], dates_all, is_weekly=True),
+            "SPCX": align_spcx_series(
+                yf_all.get("SPCX") or fetched["SPCX"]["byDate"],
+                dates_all,
+                is_weekly=True,
+                ixic_bar=ixic_wk_bar,
+                ixic_pts=ixic_wk_pts,
+            ),
             "GOOG": align_series(yf_all.get("GOOG") or fetched["GOOG"]["byDate"], goog_close, dates_all),
             "LLY": align_series(yf_all.get("LLY") or fetched["LLY"]["byDate"], fetched["LLY"]["close"], dates_all),
             "BPTRX": align_series(yf_all.get("BPTRX") or fetched["BPTRX"]["byDate"], bptrx_nav, dates_all),
@@ -469,7 +556,13 @@ def main():
         "googBasisDate": fetched["GOOG"]["lastDate"],
         "dates1y": dates1y,
         "s1y": {
-            "SPCX": align_spcx_series(fetched["SPCX"]["byDate"], dates1y, is_weekly=False),
+            "SPCX": align_spcx_series(
+                fetched["SPCX"]["byDate"],
+                dates1y,
+                is_weekly=False,
+                ixic_bar=ixic_1y_bar,
+                ixic_pts=ixic_1y_pts,
+            ),
             "GOOG": align_series(fetched["GOOG"]["byDate"], goog_close),
             "LLY": align_series(fetched["LLY"]["byDate"], fetched["LLY"]["close"]),
             "BPTRX": align_series(fetched["BPTRX"]["byDate"], bptrx_nav),
