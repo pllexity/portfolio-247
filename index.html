@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Port" />
-  <meta name="port-version" content="portfolio-v31" />
+  <meta name="port-version" content="portfolio-v32" />
   <title>Port</title>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -1302,7 +1302,7 @@
               <div class="flex-between">
                 <div>
                   <div style="font-size:13px;font-weight:600">App Updates</div>
-                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v31 · Instant Cache</div>
+                  <div id="mAppVer" class="mono muted" style="font-size:11.5px;margin-top:2px">Port v32 · Instant Cache</div>
                 </div>
                 <button type="button" id="mCheckUpdateBtn" class="btn-primary" style="width:auto;padding:8px 13px;font-size:12.5px">Refresh App</button>
               </div>
@@ -1646,10 +1646,19 @@
     let lastWsAt = { xyz: 0, cb: 0 };
     let lastRestAt = { xyz: 0, cb: 0, cbWatch: 0 };
     let lastXyzOkAt = 0;
+    let xyzConsecutiveFails = 0;
+    let pendingSpike = new Map(); // sym -> { px, ts } for 2-tick single-glitch rejection
     let lastFullCnbcAt = 0;
     let lastSwCheckAt = 0;
     let cloudEtag = '';
     let toastTimer = null;
+
+    // Only consider trade.xyz truly degraded after >=2 consecutive failed REST polls AND >20s stale (never on boot/resume!)
+    function isXyzTrulyDegraded(now = Date.now()) {
+      const wsFresh = st.ws.xyz === 'live' && lastWsAt.xyz > 0 && (now - lastWsAt.xyz) < 20000;
+      const restFresh = lastXyzOkAt > 0 && (now - lastXyzOkAt) < 20000;
+      return !wsFresh && !restFresh && xyzConsecutiveFails >= 2;
+    }
 
     function markDirty() {
       snapCache = null;
@@ -2145,7 +2154,7 @@
 
     async function calibrateGoogLive(force = false) {
       const now = Date.now();
-      const xyzDegraded = (now - lastXyzOkAt) > 10000 && st.ws.xyz !== 'live';
+      const xyzDegraded = isXyzTrulyDegraded(now);
       const nonXyzEquities = st.holdings.filter(h => (h.type === 'stock' || h.type === 'etf') && !h.xyzSymbol && !h.coinbaseProduct);
       const needFullBatch = force || xyzDegraded || nonXyzEquities.length > 0 || (now - lastFullCnbcAt) > 900000 || !lastFullCnbcAt;
       const hasGoog = st.holdings.some(h => h.symbol === 'GOOG');
@@ -2175,23 +2184,30 @@
 
             if (needFullBatch && selfHealDailyAnchor(bySym)) anyChanged = true;
 
-            // Live quotes for non-xyz stocks/ETFs + automatic failover if trade.xyz is temporarily unreachable/429
+            // Re-check AFTER await: if trade.xyz succeeded while CNBC was in-flight, NEVER overwrite with stale CNBC quotes!
+            const stillDegraded = isXyzTrulyDegraded(Date.now());
+
+            // Live quotes for non-xyz stocks/ETFs + automatic failover ONLY when trade.xyz is genuinely down
             st.holdings.forEach(h => {
               if (h.type === 'cash' || h.type === 'crypto' || h.symbol === 'BPTRX') return;
-              const useDirect = (!h.xyzSymbol) || (xyzDegraded && h.symbol !== 'GOOG');
+              const useDirect = (!h.xyzSymbol) || (stillDegraded && h.symbol !== 'GOOG');
               if (useDirect && bySym.has(h.symbol)) {
                 const parsed = extractCnbcPrice(bySym.get(h.symbol));
                 if (parsed && parsed.price > 0) {
-                  st.ws.rest = 'live';
-                  if (applyTick(h.symbol, parsed.price, 'nasdaq')) anyChanged = true;
+                  const existing = st.livePrices[h.symbol];
+                  const isOlderThanXyz = h.xyzSymbol && existing?.source === 'trade.xyz' && existing.ts > 0 && parsed.ts > 0 && parsed.ts < existing.ts;
+                  if (!isOlderThanXyz) {
+                    st.ws.rest = 'live';
+                    if (applyTick(h.symbol, parsed.price, 'nasdaq', parsed.ts || Date.now())) anyChanged = true;
+                  }
                 }
               }
             });
-            if (xyzDegraded) {
+            if (stillDegraded) {
               DATA.watchlist.forEach(w => {
                 if (w.type === 'stock' && bySym.has(w.symbol)) {
                   const parsed = extractCnbcPrice(bySym.get(w.symbol));
-                  if (parsed?.price > 0) st.livePrices[w.symbol] = { price: parsed.price, source: 'nasdaq' };
+                  if (parsed?.price > 0) st.livePrices[w.symbol] = { price: parsed.price, source: 'nasdaq', ts: parsed.ts || Date.now() };
                 }
               });
             }
@@ -2203,9 +2219,13 @@
               st.googCal.googTs = qG.ts || now;
               st.googCal.mktStatus = qG.status || '';
               st.googCal.source = 'nasdaq-live';
-              if (xyzDegraded) {
-                st.ws.rest = 'live';
-                if (applyTick('GOOG', qG.price, 'nasdaq')) anyChanged = true;
+              if (stillDegraded) {
+                const existingG = st.livePrices.GOOG;
+                const isOlderThanXyz = existingG?.source === 'trade.xyz' && existingG.ts > 0 && qG.ts > 0 && qG.ts < existingG.ts;
+                if (!isOlderThanXyz) {
+                  st.ws.rest = 'live';
+                  if (applyTick('GOOG', qG.price, 'nasdaq', qG.ts || Date.now())) anyChanged = true;
+                }
               }
             }
             if (qGL && qGL.price > 0) {
@@ -2678,7 +2698,10 @@
       };
       st.holdings.forEach(h => {
         const sym = h.symbol;
-        if (anc.closes && anc.closes[sym] > 0) h.regPrice = anc.closes[sym];
+        if (anc.closes && anc.closes[sym] > 0) {
+          h.regPrice = anc.closes[sym];
+          h.xyzMark = null; // Clear weeks-old bundled xyzMark so cold boot uses fresh anchor close until first live tick
+        }
         if (sym === 'GOOG') {
           if (anc.googPrevBasis > 0.92 && anc.googPrevBasis < 1.08) st.googCal.prevBasis = anc.googPrevBasis;
           const ancTs = Number(anc.googBasisTs) || (anc.updatedAt ? Date.parse(anc.updatedAt) : 0) || 0;
@@ -4462,12 +4485,31 @@
       return fetch(url, { ...opts, signal: ac.signal }).finally(() => clearTimeout(id));
     }
 
-    function applyTick(sym, px, source) {
-      if (!px || isNaN(px)) return false;
-      const prev = st.livePrices[sym]?.price;
+    function applyTick(sym, px, source, quoteTs = 0) {
+      if (!px || !isFinite(px) || px <= 0) return false;
+      const now = Date.now();
+      const existing = st.livePrices[sym];
+      const prev = existing?.price;
+      const prevTs = existing?.ts || 0;
+      // Never let a delayed/closed CNBC fallback quote overwrite a fresh live trade.xyz tick
+      if (source === 'nasdaq' && existing?.source === 'trade.xyz' && prevTs > 0 && (now - prevTs) < 20000) {
+        return false;
+      }
+      // 2-tick glitch rejection: ignore an unconfirmed >2.5% single-tick jump within 15s (e.g., thin overnight book sweep)
+      if (prev > 0 && prevTs > 0 && (now - prevTs) < 15000 && existing.source === source) {
+        const jumpPct = Math.abs(px - prev) / prev;
+        if (jumpPct > 0.025) {
+          const pend = pendingSpike.get(sym);
+          if (!pend || (now - pend.ts) > 12000 || Math.abs(px - pend.px) / pend.px > 0.015) {
+            pendingSpike.set(sym, { px, ts: now });
+            return false;
+          }
+        }
+      }
+      pendingSpike.delete(sym);
       const dir = prev != null ? (px > prev ? 1 : (px < prev ? -1 : 0)) : 0;
-      st.livePrices[sym] = { price: px, source };
-      st.lastSyncAt = Date.now();
+      st.livePrices[sym] = { price: px, source, ts: quoteTs || now };
+      st.lastSyncAt = now;
       if (dir !== 0 || prev == null) {
         markDirty();
         if (dir !== 0) pendingFlash.set(sym, dir);
@@ -4498,19 +4540,24 @@
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ type: 'allMids', dex: 'xyz' })
           }).then(r => r.ok ? r.json() : null).then(mids => {
-            if (!mids) return;
+            if (!mids) { xyzConsecutiveFails++; return; }
+            const tOk = Date.now();
             st.ws.rest = 'live';
-            lastXyzOkAt = Date.now();
-            if (mids['xyz:GOOGL']) recordXyzGooglMid(parseFloat(mids['xyz:GOOGL']));
+            lastXyzOkAt = tOk;
+            xyzConsecutiveFails = 0;
+            if (mids['xyz:GOOGL']) {
+              recordXyzGooglMid(parseFloat(mids['xyz:GOOGL']), tOk);
+              reconcileGoogBasis();
+            }
             st.holdings.forEach(h => {
               if (h.xyzSymbol && mids[h.xyzSymbol]) {
-                if (applyTick(h.symbol, parseFloat(mids[h.xyzSymbol]), 'trade.xyz')) changed = true;
+                if (applyTick(h.symbol, parseFloat(mids[h.xyzSymbol]), 'trade.xyz', tOk)) changed = true;
               }
             });
             DATA.watchlist.forEach(w => {
-              if (w.xyzSymbol && mids[w.xyzSymbol]) st.livePrices[w.symbol] = { price: parseFloat(mids[w.xyzSymbol]), source: 'trade.xyz' };
+              if (w.xyzSymbol && mids[w.xyzSymbol]) st.livePrices[w.symbol] = { price: parseFloat(mids[w.xyzSymbol]), source: 'trade.xyz', ts: tOk };
             });
-          }).catch(() => {})
+          }).catch(() => { xyzConsecutiveFails++; })
         );
       }
 
@@ -4614,6 +4661,8 @@
           const pairRes = await Promise.all(batch.map(c => fetchHlCandleWithRetry(c, interval, start, now)));
           batch.forEach((c, idx) => { if (Array.isArray(pairRes[idx]) && pairRes[idx].length) coinArrMap.set(c, pairRes[idx]); });
         }
+        // Guard against partial Hyperliquid candle responses (e.g., 429 on 1 coin) desyncing timestamps across holdings
+        if (coinArrMap.size < uniqueCoins.length) return;
         let masterArr = null;
         for (const arr of coinArrMap.values()) {
           if (arr.length > 20) { masterArr = arr; break; }
@@ -4710,15 +4759,19 @@
             const now = Date.now();
             lastWsAt.xyz = now;
             lastXyzOkAt = now;
+            xyzConsecutiveFails = 0;
             let hit = false;
-            if (m.data.mids['xyz:GOOGL']) recordXyzGooglMid(parseFloat(m.data.mids['xyz:GOOGL']), now);
+            if (m.data.mids['xyz:GOOGL']) {
+              recordXyzGooglMid(parseFloat(m.data.mids['xyz:GOOGL']), now);
+              reconcileGoogBasis();
+            }
             st.holdings.forEach(h => {
               if (h.xyzSymbol && m.data.mids[h.xyzSymbol]) {
-                if (applyTick(h.symbol, parseFloat(m.data.mids[h.xyzSymbol]), 'trade.xyz')) hit = true;
+                if (applyTick(h.symbol, parseFloat(m.data.mids[h.xyzSymbol]), 'trade.xyz', now)) hit = true;
               }
             });
             DATA.watchlist.forEach(w => {
-              if (w.xyzSymbol && m.data.mids[w.xyzSymbol]) st.livePrices[w.symbol] = { price: parseFloat(m.data.mids[w.xyzSymbol]), source: 'trade.xyz' };
+              if (w.xyzSymbol && m.data.mids[w.xyzSymbol]) st.livePrices[w.symbol] = { price: parseFloat(m.data.mids[w.xyzSymbol]), source: 'trade.xyz', ts: now };
             });
             if (hit) scheduleLivePaint();
           }
@@ -5117,7 +5170,7 @@
       darkMq.addEventListener('change', () => { refreshThemeCache(); renderActiveTab(); });
     }
 
-    const APP_VERSION = 'portfolio-v31';
+    const APP_VERSION = 'portfolio-v32';
     let swReg = null;
     let updateToastShown = false;
 
