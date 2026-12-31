@@ -72,6 +72,12 @@ SPACEX_FUNDING_ROUNDS = [
 
 ALL_TIME_START = "2020-01-01"
 SPACEX_PRE_IPO_NASDAQ_BETA = 2.5
+SPACEX_PRE_IPO_STEP_MULT = 1.25
+# Private SpaceX funding/tender rounds between ALL_TIME_START and IPO (excludes xAI stock merger & IPO)
+SPACEX_RAISE_DATES = [
+    d for d, _, _, lbl in SPACEX_FUNDING_ROUNDS
+    if ALL_TIME_START <= d <= "2025-12-31" and lbl not in ("xAI Merger", "IPO Pricing")
+]
 
 
 def _iso_to_ord(iso):
@@ -527,6 +533,20 @@ def main():
             ),
         }
 
+    def build_spcx_scale_series(date_list, is_weekly=False):
+        out = []
+        for d in date_list:
+            eval_d = d
+            if is_weekly:
+                if d == ALL_TIME_START:
+                    eval_d = "2020-01-03"
+                else:
+                    y, m, day = map(int, d.split("-"))
+                    eval_d = (datetime.date(y, m, day) + datetime.timedelta(days=4)).isoformat()
+            rem = sum(1 for r in SPACEX_RAISE_DATES if r > eval_d)
+            out.append(1 if rem == 0 else round(SPACEX_PRE_IPO_STEP_MULT ** (-rem), 4))
+        return out
+
     bp_dates = sorted(fetched["BPTRX"]["byDate"].keys())[-10:]
     bptrx_recent = [[d, fetched["BPTRX"]["byDate"][d]] for d in bp_dates]
 
@@ -574,8 +594,10 @@ def main():
                 else prior.get("s1y", {}).get("PEARL")
             ),
         },
+        "spcxScale1y": build_spcx_scale_series(dates1y, is_weekly=False),
         "datesAll": dates_all,
         "sAll": s_all,
+        "spcxScaleAll": build_spcx_scale_series(dates_all, is_weekly=True),
     }
 
     OUT.write_text(json.dumps(anchor, separators=(",", ":")), encoding="utf-8")
