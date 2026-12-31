@@ -52,6 +52,9 @@ def post_json(url, payload, timeout=15):
 # Split-adjusted SpaceX funding rounds & tender offers (post 10:1 Feb 2022 + 5:1 May 4, 2026 splits)
 # Sources: SpaceX Form S-1 (May 2026), SEC Form D filings, Bloomberg/CNBC/Reuters, Nasdaq IPO (Jun 12, 2026)
 SPACEX_FUNDING_ROUNDS = [
+    ("2020-02-20", 4.40, "$36B", "Series M"),
+    ("2020-08-18", 5.40, "$46B", "Series N"),
+    ("2021-02-16", 8.40, "$74B", "Equity Round"),
     ("2021-10-08", 11.20, "$100B", "Secondary Sale"),
     ("2022-05-15", 14.00, "$127B", "Equity Round"),
     ("2023-01-03", 15.40, "$137B", "Equity Round"),
@@ -64,6 +67,8 @@ SPACEX_FUNDING_ROUNDS = [
     ("2026-02-02", 105.32, "$1.25T", "xAI Merger"),
     ("2026-06-11", 135.00, "$1.77T", "IPO Pricing"),
 ]
+
+ALL_TIME_START = "2020-03-15"
 
 
 def _iso_to_ord(iso):
@@ -88,8 +93,8 @@ def interpolate_spacex_price(iso_date):
     return pts[-1][1]
 
 
-def fetch_yf_5y_weekly(sym):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5y&interval=1wk"
+def fetch_yf_all_weekly(sym):
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=10y&interval=1wk"
     res = fetch_json(url)["chart"]["result"][0]
     ts = res.get("timestamp") or []
     closes = res["indicators"]["quote"][0].get("close") or []
@@ -97,7 +102,11 @@ def fetch_yf_5y_weekly(sym):
     for t, c in zip(ts, closes):
         if c is not None and float(c) > 0:
             d = datetime.datetime.fromtimestamp(int(t), NY_TZ).strftime("%Y-%m-%d")
-            by_date[d] = round(float(c), 2)
+            # Week of 2020-03-09 holds Friday 2020-03-13 close -> exact value as of Sunday 2020-03-15
+            if d == "2020-03-09":
+                by_date[ALL_TIME_START] = round(float(c), 2)
+            elif d >= ALL_TIME_START:
+                by_date[d] = round(float(c), 2)
     return by_date
 
 
@@ -400,33 +409,33 @@ def main():
                 out.append(last_v)
         return out
 
-    # Build evergreen 5-year weekly history (rolling 5Y window automatically updated on every daily run)
-    yf5 = {}
+    # Build unified evergreen weekly history from March 15, 2020 -> Today (powers both 5Y and ALL tabs!)
+    yf_all = {}
     for sym in ["GOOG", "LLY", "BPTRX", "TSLA", "SPCX"]:
         try:
-            yf5[sym] = fetch_yf_5y_weekly(sym)
-            # Ensure latest official close is reflected on the final weekly bar
+            yf_all[sym] = fetch_yf_all_weekly(sym)
+            # Ensure latest official close is reflected on the final bar
             if fetched[sym]["lastDate"] and fetched[sym]["close"]:
-                yf5[sym][fetched[sym]["lastDate"]] = fetched[sym]["close"]
+                yf_all[sym][fetched[sym]["lastDate"]] = fetched[sym]["close"]
         except Exception:
-            yf5[sym] = {}
+            yf_all[sym] = {}
 
-    dates5y = sorted(yf5["GOOG"].keys()) if yf5.get("GOOG") else (prior.get("dates5y") or [])
-    if dates5y and fetched["GOOG"]["lastDate"] and fetched["GOOG"]["lastDate"] > dates5y[-1]:
-        dates5y.append(fetched["GOOG"]["lastDate"])
+    dates_all = sorted(yf_all["GOOG"].keys()) if yf_all.get("GOOG") else (prior.get("datesAll") or [])
+    if dates_all and fetched["GOOG"]["lastDate"] and fetched["GOOG"]["lastDate"] > dates_all[-1]:
+        dates_all.append(fetched["GOOG"]["lastDate"])
 
-    s5y = prior.get("s5y") or {}
-    if dates5y:
-        s5y = {
-            "SPCX": align_spcx_series(yf5.get("SPCX") or fetched["SPCX"]["byDate"], dates5y, is_weekly=True),
-            "GOOG": align_series(yf5.get("GOOG") or fetched["GOOG"]["byDate"], goog_close, dates5y),
-            "LLY": align_series(yf5.get("LLY") or fetched["LLY"]["byDate"], fetched["LLY"]["close"], dates5y),
-            "BPTRX": align_series(yf5.get("BPTRX") or fetched["BPTRX"]["byDate"], bptrx_nav, dates5y),
-            "TSLA": align_series(yf5.get("TSLA") or fetched["TSLA"]["byDate"], fetched["TSLA"]["close"], dates5y),
+    s_all = prior.get("sAll") or {}
+    if dates_all:
+        s_all = {
+            "SPCX": align_spcx_series(yf_all.get("SPCX") or fetched["SPCX"]["byDate"], dates_all, is_weekly=True),
+            "GOOG": align_series(yf_all.get("GOOG") or fetched["GOOG"]["byDate"], goog_close, dates_all),
+            "LLY": align_series(yf_all.get("LLY") or fetched["LLY"]["byDate"], fetched["LLY"]["close"], dates_all),
+            "BPTRX": align_series(yf_all.get("BPTRX") or fetched["BPTRX"]["byDate"], bptrx_nav, dates_all),
+            "TSLA": align_series(yf_all.get("TSLA") or fetched["TSLA"]["byDate"], fetched["TSLA"]["close"], dates_all),
             "PEARL": (
-                align_series(pearl["byDate"], pearl["close"] or 1.51, dates5y)
+                align_series(pearl["byDate"], pearl["close"] or 1.51, dates_all)
                 if pearl["byDate"]
-                else (prior.get("s5y", {}).get("PEARL") or [pearl["close"] or 1.51] * len(dates5y))
+                else (prior.get("sAll", {}).get("PEARL") or [pearl["close"] or 1.51] * len(dates_all))
             ),
         }
 
@@ -471,12 +480,8 @@ def main():
                 else prior.get("s1y", {}).get("PEARL")
             ),
         },
-        "dates5y": dates5y,
-        "s5y": s5y,
-        "spacexRounds": [
-            {"date": d, "price": px, "val": val, "label": lbl}
-            for d, px, val, lbl in SPACEX_FUNDING_ROUNDS
-        ],
+        "datesAll": dates_all,
+        "sAll": s_all,
     }
 
     OUT.write_text(json.dumps(anchor, separators=(",", ":")), encoding="utf-8")
@@ -484,7 +489,7 @@ def main():
         f"Wrote {OUT} ({OUT.stat().st_size:,} bytes): "
         f"BPTRX={bptrx_nav} ({bptrx_date}), SPCX_anc={spcx_anchor}, TSLA_anc={tsla_anchor}, "
         f"googBasis={goog_basis} (spot={goog_spot_ratio}, perp={goog_perp_ratio}, prev24h={goog_prev_basis}), "
-        f"dates5y={len(dates5y)}"
+        f"datesAll={len(dates_all)} ({dates_all[0] if dates_all else ''}->{dates_all[-1] if dates_all else ''})"
     )
 
 
